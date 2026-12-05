@@ -8,10 +8,13 @@ import { App, ErrorBoundary } from './app/App';
 import { AppProvider } from './app/store';
 import { ToastProvider } from './ui/toast';
 
+// BASE_URL is '/' on a root domain and '/poshra/' on GitHub Pages; the router wants it without the trailing slash.
+const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <BrowserRouter>
+      <BrowserRouter basename={BASENAME}>
         <AppProvider>
           <ToastProvider>
             <App />

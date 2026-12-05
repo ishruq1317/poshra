@@ -12,7 +12,8 @@ function watchConsole(page: Page): string[] {
 }
 
 /** The demo shop is seeded on first visit; wait until the dashboard has real content. */
-async function openShop(page: Page, path = '/') {
+/** Paths are relative ('./orders') so the same tests run against a site hosted under a sub-path. */
+async function openShop(page: Page, path = './') {
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
@@ -35,7 +36,7 @@ test('a pasted chat message becomes a saved order', async ({ page }) => {
   // 4,500 + 2 x 450 + 70 delivery inside Dhaka
   await expect(page.getByLabel('Order slip')).toContainText('৳5,470');
 
-  await page.goto('/orders');
+  await page.goto('./orders');
   await expect(page.getByRole('link', { name: /Tahmina Haque/ })).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -48,7 +49,7 @@ test('a known refuser triggers the return-risk warning before the order is saved
 });
 
 test('the form refuses to save an order with no phone, and says why', async ({ page }) => {
-  await openShop(page, '/orders/new');
+  await openShop(page, './orders/new');
   await page.getByRole('button', { name: 'Save order' }).click();
   const alert = page.getByRole('alert');
   await expect(alert).toContainText('Enter a valid mobile number');
@@ -63,13 +64,13 @@ test('confirming an order takes its items off the shelf', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm order' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'is now Confirmed' })).toBeVisible();
 
-  await page.goto('/products');
+  await page.goto('./products');
   // The demo shop starts with 30 Silver Jhumka; the order took 2.
   await expect(page.getByLabel('Silver Jhumka: 28 in stock')).toBeVisible();
 });
 
 test('payment check blocks a reused transaction ID and a payment sent to the wrong number', async ({ page }) => {
-  await openShop(page, '/payments');
+  await openShop(page, './payments');
   await page.getByRole('button', { name: 'Reused transaction ID' }).click();
   await expect(page.getByText('Do not ship on this')).toBeVisible();
   await expect(page.getByText(/already recorded on order #\d+/)).toBeVisible();
@@ -84,11 +85,11 @@ test('payment check blocks a reused transaction ID and a payment sent to the wro
 });
 
 test('the whole interface switches to Bangla', async ({ page }) => {
-  await openShop(page, '/settings');
+  await openShop(page, './settings');
   await page.getByRole('group', { name: 'Language' }).getByText('বাংলা').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('সেটিংস');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('heading', { name: 'আজ আপনার যা করা দরকার' })).toBeVisible();
 });
 
@@ -102,11 +103,11 @@ test('keyboard users can skip straight to the content', async ({ page }) => {
 });
 
 test('starting your own shop clears the demo', async ({ page }) => {
-  await openShop(page, '/settings');
+  await openShop(page, './settings');
   await page.getByRole('button', { name: 'Start my own shop' }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Start my own shop' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Your empty shop is ready' })).toBeVisible();
-  await page.goto('/orders');
+  await page.goto('./orders');
   await expect(page.getByText('No orders yet')).toBeVisible();
 });
 
@@ -127,14 +128,14 @@ const ROUTES = ['/', '/orders', '/orders/new', '/orders/demo-1', '/orders/demo-1
 for (const lang of ['en', 'bn'] as const) {
   test(`no WCAG 2.1 A/AA violations and no console errors on any screen (${lang})`, async ({ page }) => {
     const problems = watchConsole(page);
-    await openShop(page, '/settings');
+    await openShop(page, './settings');
     if (lang === 'bn') {
       await page.getByRole('group', { name: 'Language' }).getByText('বাংলা').click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
     }
     const found: string[] = [];
     for (const route of ROUTES) {
-      await page.goto(route);
+      await page.goto(`.${route}`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       found.push(...violations.map((v) => `${route} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`));

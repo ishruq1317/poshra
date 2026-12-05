@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         <p role="alert" className="rounded-lg bg-alta-soft p-3 text-sm text-alta">
           {this.state.error.message}
         </p>
-        <button type="button" onClick={() => window.location.assign('/')} className="min-h-11 rounded-xl bg-jute px-4 font-semibold text-white">
+        <button type="button" onClick={() => window.location.assign(import.meta.env.BASE_URL)} className="min-h-11 rounded-xl bg-jute px-4 font-semibold text-white">
           Reload Poshra
         </button>
       </main>
