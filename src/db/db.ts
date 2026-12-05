@@ -67,6 +67,16 @@ export async function saveOrder(next: Order): Promise<void> {
   });
 }
 
+/** Identity for a brand-new order: fresh id, the next order number, created now. */
+export async function newOrderStub(): Promise<Pick<Order, 'id' | 'no' | 'createdAt'>> {
+  return { id: newId(), no: await nextOrderNo(), createdAt: Date.now() };
+}
+
+/** Record a payment. `at` is the time printed in the payment message, if it had one. */
+export async function addPayment(p: Omit<Payment, 'id' | 'at'> & { at?: number | null }): Promise<void> {
+  await db.payments.put({ ...p, id: newId(), at: p.at ?? Date.now() });
+}
+
 export async function deleteOrder(id: string): Promise<void> {
   await db.transaction('rw', db.orders, db.products, db.payments, async () => {
     const prev = (await db.orders.get(id)) ?? null;
@@ -146,7 +156,8 @@ async function replaceAll(b: Pick<Backup, 'settings' | 'products' | 'orders' | '
   });
 }
 
-export const importBackup = (data: unknown): Promise<void> => replaceAll(validateBackup(data));
+// async so that a bad file surfaces as a rejected promise, like every other storage failure.
+export const importBackup = async (data: unknown): Promise<void> => replaceAll(validateBackup(data));
 
 /** Load the demo shop. Keeps the visitor's language and currency choice. */
 export async function loadDemo(): Promise<void> {
