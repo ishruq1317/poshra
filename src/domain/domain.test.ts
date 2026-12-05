@@ -104,7 +104,10 @@ describe('customer risk', () => {
   it('grades by the seller’s own return history', () => {
     expect(riskOf(0, 0)).toBe('new');
     expect(riskOf(3, 0)).toBe('trusted');
-    expect(riskOf(2, 1)).toBe('new');
+    expect(riskOf(1, 0)).toBe('new');
+    expect(riskOf(2, 1)).toBe('watch');
+    expect(riskOf(3, 1)).toBe('trusted');
+    expect(riskOf(0, 1)).toBe('watch');
     expect(riskOf(1, 1)).toBe('watch');
     expect(riskOf(1, 2)).toBe('risky');
   });

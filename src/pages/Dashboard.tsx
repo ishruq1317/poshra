@@ -258,7 +258,7 @@ export function Dashboard() {
               <div className={`${card} p-5 lg:col-span-2`}>
                 <h3 className="text-lg font-bold">{t('home.truth.title')}</h3>
                 <p className="mb-3 text-sm text-muted">{t('home.truth.sub')}</p>
-                <dl className="tabular grid gap-2">
+                <dl className="tabular grid gap-2 [&_dd]:whitespace-nowrap">
                   <div className="flex items-baseline justify-between gap-3">
                     <dt>{t('home.truth.gross')}</dt>
                     <dd className="font-semibold">{fmt.money(s.grossProfit)}</dd>

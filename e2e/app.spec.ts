@@ -22,7 +22,7 @@ test('a pasted chat message becomes a saved order', async ({ page }) => {
   await openShop(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nokshi by Sumaiya');
 
-  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'English message' }).click();
   await expect(page).toHaveURL(/\/orders\/new$/);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Tahmina Haque');
   await expect(page.getByLabel('Mobile number')).toHaveValue('01711000201');
@@ -58,7 +58,7 @@ test('the form refuses to save an order with no phone, and says why', async ({ p
 
 test('confirming an order takes its items off the shelf', async ({ page }) => {
   await openShop(page);
-  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'English message' }).click();
   await page.getByRole('button', { name: 'Save order' }).click();
   await page.getByRole('button', { name: 'Confirm order' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'is now Confirmed' })).toBeVisible();

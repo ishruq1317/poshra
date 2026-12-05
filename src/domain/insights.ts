@@ -22,10 +22,10 @@ export interface Customer {
  */
 export function riskOf(delivered: number, returned: number): Risk {
   const closed = delivered + returned;
-  if (closed === 0) return 'new';
-  if (returned >= 2 && returned / closed >= 0.5) return 'risky';
-  if (returned >= 1 && returned / closed >= 0.34) return 'watch';
-  if (delivered >= 2 && returned === 0) return 'trusted';
+  if (returned >= 2 && returned * 2 >= closed) return 'risky';
+  // Whole-number maths on purpose: one refusal in three is exactly a third, which 1/3 >= 0.34 misses.
+  if (returned >= 1 && returned * 3 >= closed) return 'watch';
+  if (delivered >= 2) return 'trusted';
   return 'new';
 }
 
