@@ -1,10 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
+// `vite preview` sends the same security headers as production (vercel.json), so the e2e suite runs under the real CSP.
+const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+  headers: { headers: { key: string; value: string }[] }[];
+};
+const securityHeaders = Object.fromEntries((vercel.headers[0]?.headers ?? []).map((h) => [h.key, h.value]));
+
 export default defineConfig({
+  preview: { headers: securityHeaders },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   plugins: [
     react(),
