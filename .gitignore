@@ -39,3 +39,7 @@ Thumbs.db
 .idea/
 .claude/
 *.log
+
+# test output
+playwright-report/
+test-results/
