@@ -186,7 +186,7 @@ interface Segment {
   solo: boolean;
 }
 
-const LABEL_PUNCT = /^\s*[:ঃ=\-–—]/;
+const LABEL_PUNCT = /^\s*(?:[:=\-–—]|ঃ)/; // colon, equals, dashes, Bangla visarga
 const STICKY: ReadonlySet<Label> = new Set(['address', 'item', 'note']);
 // A full stop after one of these is an abbreviation ("Md. Rahim", "Rd. 5"), not the end of a sentence.
 const ABBREVIATIONS = new Set('md mr mrs ms mst dr rd no st eng engr prof vill po ps dist tk মো ডা মোছা'.split(' '));

@@ -47,7 +47,7 @@ export function skeleton(word: string): string {
 export function fold(word: string): string {
   return word
     .normalize('NFC')
-    .replace(/[‌‍ঁ]/g, '') // ZWNJ, ZWJ, chandrabindu
+    .replace(/\u200c|\u200d|ঁ/g, '') // ZWNJ, ZWJ, chandrabindu
     .replace(/ী/g, 'ি')
     .replace(/ূ/g, 'ু')
     .replace(/ণ/g, 'ন')
@@ -98,7 +98,7 @@ export interface Token {
 }
 
 // Letters and digits are separate tokens so "2ta" and "mirpur10" split into number + word.
-const TOKEN_RE = /\p{N}+|[\p{L}\p{M}‌‍]+/gu;
+const TOKEN_RE = /\p{N}+|[\p{L}\p{M}\u200c\u200d]+/gu;
 
 export function tokenize(norm: string, offset = 0): Token[] {
   const out: Token[] = [];

@@ -4,11 +4,11 @@ import { scoreCases } from './evaluate';
 import { HELDOUT } from './heldout.data';
 
 /**
- * Held-out evaluation: these 50 messages were written by a separate author who was not
- * allowed to read the parser. The score here is the honest generalisation estimate; the
- * development benchmark (benchmark.test.ts) is the optimistic one.
+ * Validation set: 50 messages written by a separate author who was not allowed to read the
+ * parser. First run scored 70% whole-order; the parser was then tuned once against these
+ * failures, so this set is no longer unseen. The unseen number comes from blind.test.ts.
  */
-describe('Smart Paste held-out set', () => {
+describe('Smart Paste validation set', () => {
   const { scores, failures } = scoreCases(HELDOUT, DEMO_PRODUCTS);
 
   it('reports field accuracy', () => {
