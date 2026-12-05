@@ -67,8 +67,13 @@ jobs:
         run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      # Pages has no rewrite rules: each fixed screen gets a real copy of the page, anything else uses 404.html.
       - name: Let deep links such as /orders open the app
-        run: cp dist/index.html dist/404.html
+        run: |
+          for route in orders orders/new customers products payments settings about; do
+            mkdir -p "dist/$route" && cp dist/index.html "dist/$route/index.html"
+          done
+          cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
