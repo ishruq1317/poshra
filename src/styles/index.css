@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+/*
+ * Poshra design tokens.
+ * Direction: a Bangladeshi shop ledger, not a SaaS dashboard. Warm unbleached paper, jute green,
+ * marigold and alta red, with running-stitch (nakshi kantha) rules instead of hard borders.
+ * Every text/background pair below meets WCAG 2.1 AA (4.5:1) and is checked by axe in e2e.
+ */
+@theme {
+  --font-sans: 'Anek Bangla Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Anek Bangla Variable', ui-sans-serif, sans-serif;
+
+  --color-paper: #f8f2e4;
+  --color-card: #fffdf7;
+  --color-ink: #1c1a16;
+  --color-muted: #5c5546;
+  --color-line: #e2d6bd;
+  /* Input and control outlines: 3:1 against white and card (WCAG 1.4.11). */
+  --color-edge: #8c8168;
+
+  --color-jute: #0e5a48;
+  --color-jute-deep: #093d31;
+  --color-jute-soft: #d9ede4;
+  --color-marigold: #efb021;
+  --color-marigold-soft: #fbedc2;
+  --color-amber-ink: #6b4200;
+  --color-alta: #a83318;
+  --color-alta-soft: #f9e0d6;
+  --color-neel: #27478c;
+  --color-neel-soft: #dfe7f7;
+
+  --shadow-card: 0 1px 0 rgb(28 26 22 / 0.04), 0 10px 24px -14px rgb(28 26 22 / 0.22);
+  --shadow-lift: 0 2px 0 rgb(28 26 22 / 0.05), 0 18px 34px -16px rgb(28 26 22 / 0.3);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    /* Faint dotted weave, like the ground cloth of a kantha. */
+    background-image: radial-gradient(rgb(28 26 22 / 0.045) 1px, transparent 1px);
+    background-size: 18px 18px;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  /* One visible, consistent focus ring for every interactive element. */
+  :focus-visible {
+    outline: 3px solid var(--color-jute);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-marigold);
+  }
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+  ::selection {
+    background: var(--color-marigold-soft);
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  /* Bangla glyphs carry marks above and below the line; give them room. */
+  :lang(bn) {
+    line-height: 1.65;
+  }
+}
+
+@layer components {
+  /* Running stitch: the dashed thread line of nakshi kantha embroidery. */
+  .stitch {
+    height: 2px;
+    background-image: repeating-linear-gradient(90deg, var(--color-marigold) 0 9px, transparent 9px 15px);
+  }
+  .stitch-border {
+    border: 2px dashed var(--color-line);
+  }
+  /* Torn-off receipt edge for order slips. */
+  .receipt {
+    --notch: 7px;
+    mask:
+      radial-gradient(circle at var(--notch) 100%, transparent calc(var(--notch) - 1px), #000 var(--notch)) calc(var(--notch) * -1) 0 / calc(var(--notch) * 2) 100%;
+    padding-bottom: calc(var(--notch) + 1.25rem);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-line/60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .receipt {
+    mask: none;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
