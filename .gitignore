@@ -1,0 +1,41 @@
+# ── SECRETS: never commit (repo is public for judging) ──
+API_KEY_TOKEN.txt
+HF_TOKEN.txt
+*TOKEN*
+*token*.txt
+kaggle.json
+.kaggle/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Private working notes (not part of the product) ──
+techarenax_master_prompt.md
+*Rulebook*.pdf
+
+# ── Dependencies / build output ──
+node_modules/
+dist/
+.vercel/
+.wrangler/
+coverage/
+*.tsbuildinfo
+
+# ── ML artifacts (weights live on Hugging Face Hub, not in git) ──
+ml/data/
+ml/output/
+ml/**/__pycache__/
+*.onnx
+*.safetensors
+*.bin
+*.pt
+
+# ── OS / editor ──
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+*.log
