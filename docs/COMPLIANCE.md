@@ -24,7 +24,7 @@ Re-run the commands in the last section before submitting.
 | Claim | Status | Evidence |
 |---|---|---|
 | Parser accuracy figures are real | Met | `npm test` prints them; `src/parser/blind.test.ts` and `heldout.test.ts` fail if they drop. The About page recomputes them in the browser. |
-| The blind set was never tuned on | Met | Commit `753f4b1` added the blind set and its score. The same commit rewrote two regular expressions to satisfy the linter, with identical behaviour and identical scores on all three sets. No parser file has changed since (`git log -- src/parser/parseOrder.ts src/parser/text.ts`), and the three blind failures are still failures. |
+| The blind set was never tuned on | Met | Commit `05bd50f` added the blind set and its score. The same commit rewrote two regular expressions to satisfy the linter, with identical behaviour and identical scores on all three sets. No parser file has changed since (`git log -- src/parser/parseOrder.ts src/parser/text.ts`), and the three blind failures are still failures. |
 | The limits of the test data are stated | Met | README and About both say the messages are synthetic and AI-written. |
 
 ## Secrets
