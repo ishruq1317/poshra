@@ -1,6 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0e5a48"/>
-  <path d="M32 12 52 32 32 52 12 32Z" fill="none" stroke="#efb021" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="7 5" stroke-linecap="round"/>
-  <path d="M32 23 41 32 32 41 23 32Z" fill="#f8f2e4"/>
-  <circle cx="32" cy="32" r="3.2" fill="#a83318"/>
+  <!-- Poshra mark: a chat bubble sewn in running stitch, holding the lotus from the centre of a nakshi kantha.
+       This file is the single source: the in-app logo shows it and `npm run icons` renders the PNG icons from it. -->
+  <rect width="64" height="64" rx="14" fill="#093d31"/>
+  <path d="M9.5 54.5V32A22.5 22.5 0 1 1 32 54.5Z" pathLength="160" fill="#0e5a48" stroke="#efb021" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4.2 5.8" stroke-dashoffset="2.1"/>
+  <g transform="translate(32 32)">
+    <g fill="#f8f2e4">
+      <path d="M0-4.5C-3.2-7.6-3-10.8 0-13.6 3-10.8 3.2-7.6 0-4.5Z" transform="rotate(45)"/>
+      <path d="M0-4.5C-3.2-7.6-3-10.8 0-13.6 3-10.8 3.2-7.6 0-4.5Z" transform="rotate(135)"/>
+      <path d="M0-4.5C-3.2-7.6-3-10.8 0-13.6 3-10.8 3.2-7.6 0-4.5Z" transform="rotate(225)"/>
+      <path d="M0-4.5C-3.2-7.6-3-10.8 0-13.6 3-10.8 3.2-7.6 0-4.5Z" transform="rotate(315)"/>
+    </g>
+    <g fill="#efb021">
+      <path d="M0-3.2C-5.4-7.6-5-12.8 0-17.2 5-12.8 5.4-7.6 0-3.2Z"/>
+      <path d="M0-3.2C-5.4-7.6-5-12.8 0-17.2 5-12.8 5.4-7.6 0-3.2Z" transform="rotate(90)"/>
+      <path d="M0-3.2C-5.4-7.6-5-12.8 0-17.2 5-12.8 5.4-7.6 0-3.2Z" transform="rotate(180)"/>
+      <path d="M0-3.2C-5.4-7.6-5-12.8 0-17.2 5-12.8 5.4-7.6 0-3.2Z" transform="rotate(270)"/>
+    </g>
+    <circle r="4.8" fill="#f8f2e4"/>
+    <circle r="2.7" fill="#a83318"/>
+  </g>
 </svg>

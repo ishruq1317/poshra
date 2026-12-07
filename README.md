@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="" width="84" align="right">
+
 # Poshra (পসরা) — from chat to order in one paste
 
 [![CI](https://github.com/ishruq1317/poshra/actions/workflows/ci.yml/badge.svg)](https://github.com/ishruq1317/poshra/actions/workflows/ci.yml)
@@ -175,7 +177,7 @@ React Router 8, vite-plugin-pwa (Workbox), Vitest 5, Playwright with axe-core, E
 | Console | The end-to-end run fails on any console error; there are none |
 | Types and lint | `tsc` strict with `noUncheckedIndexedAccess`; ESLint with the React compiler and jsx-a11y rules; both clean |
 | Continuous integration | Every push runs secret scan, lint, unit tests, build and end-to-end tests. The site deploys only if all pass |
-| Size | About 180 kB of JavaScript (gzip) on first load; under 1 MB cached for full offline use |
+| Size | About 180 kB of JavaScript (gzip) on first load; about 1 MB cached for full offline use |
 
 Accessibility is built in: semantic landmarks and headings, a skip link, full keyboard
 operation, visible focus, labelled fields with errors announced, native dialogs, status changes

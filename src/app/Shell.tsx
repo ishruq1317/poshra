@@ -74,7 +74,8 @@ export function Shell({ fallback }: { fallback: ReactNode }) {
       {/* Desktop: ledger-spine sidebar */}
       <aside className="on-dark no-print fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-jute-deep p-5 text-paper lg:flex">
         <Link to="/" className="rounded-lg">
-          <Logo onDark />
+          {/* Larger than elsewhere: on the dark sidebar the mark's tile is invisible, so only the bubble shows. */}
+          <Logo onDark size={44} />
         </Link>
         <Link to="/orders/new" className={`${btn('accent')} w-full`}>
           <Plus size={20} aria-hidden />
