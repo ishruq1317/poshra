@@ -121,6 +121,11 @@ test('works offline after the first visit', async ({ page, context }) => {
   // A screen that was never opened online still loads, from the precache.
   await page.getByRole('link', { name: /Home|Orders/ }).filter({ hasText: 'Orders' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Orders');
+  // Home must stay inside the service worker's scope ('/poshra/' on GitHub Pages, never '/poshra').
+  await page.getByRole('link', { name: 'Home', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nokshi by Sumaiya');
 });
 
 const ROUTES = ['/', '/orders', '/orders/new', '/orders/demo-1', '/orders/demo-1/invoice', '/orders/demo-1/edit', '/customers', '/products', '/payments', '/settings', '/about'];

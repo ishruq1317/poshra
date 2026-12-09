@@ -8,8 +8,9 @@ import { App, ErrorBoundary } from './app/App';
 import { AppProvider } from './app/store';
 import { ToastProvider } from './ui/toast';
 
-// BASE_URL is '/' on a root domain and '/poshra/' on GitHub Pages; the router wants it without the trailing slash.
-const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '');
+// BASE_URL is '/' on a root domain and '/poshra/' on GitHub Pages. Keep its trailing slash: then Home is
+// '/poshra/', inside the service worker's scope. '/poshra' is outside it and fails to reload offline.
+const BASENAME = import.meta.env.BASE_URL;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
