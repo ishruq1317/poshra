@@ -265,7 +265,8 @@ checks pass. It is free and needs no card. The build reads `BASE_PATH` so the sa
   the submission against it. It wrote no application code.
 - **The demo video**: Claude Opus 5.5 wrote the narration from this repository's documents, recorded
   the live site with Playwright and joined sound to picture. Claude Fable 5.2 designed the title
-  cards and captions. The voice is Microsoft Zira, the offline text-to-speech voice built into Windows.
+  cards and captions. The voice is Kokoro-82M (an open-weight text-to-speech model, Apache-2.0),
+  voice af_heart, run offline through kokoro-js.
 
 No AI model runs inside the product. Smart Paste and Payment Check are ordinary deterministic code.
 

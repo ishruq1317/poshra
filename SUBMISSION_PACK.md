@@ -63,10 +63,10 @@ your last push**, using the steps in the next section.
 
 `<paste the link after you upload the recording>`
 
-The video is made and waiting on this PC (it is not in the repository, because it is 69 MB):
+The video is made and waiting on this PC (it is not in the repository, because it is 80 MB):
 
-- `demo-video/poshra-demo.mp4`: 5 minutes 29 seconds, 1920×1080, a recording of the live site with a
-  computer voice, 13 numbered steps.
+- `demo-video/poshra-demo.mp4`: 6 minutes 59 seconds, 1920×1080, a recording of the live site with
+  an AI voice, 14 numbered steps. Step 4 includes a real Print → Save as PDF on this laptop's desktop.
 - `demo-video/poshra-demo.srt`: subtitles to upload with it.
 - `demo-video/narration.md`: the description to paste under the video, with chapter times.
 
@@ -87,7 +87,7 @@ Not applicable. Poshra has no login. The live URL opens straight into a working 
 2. Claude Sonnet 5.5, run as separate sub-agents inside Claude Code: wrote the 50-message validation set and the 50-message blind test set used to measure the message reader, without seeing the reader's code.
 3. Claude Opus 5.5, run as a sub-agent inside Claude Code: read the official rulebook and checked this submission against it. It also made the demo video: it wrote the narration from the project's documents, recorded the live site with Playwright, and joined sound to picture. It wrote no application code.
 4. Claude Fable 5.2, run as a sub-agent inside Claude Code: designed the demo video's title cards, step captions and highlights.
-5. Microsoft Zira, the offline text-to-speech voice built into Windows: speaks the demo video's narration.
+5. Kokoro-82M (open-weight text-to-speech model, Apache-2.0), voice af_heart, run offline on this PC through kokoro-js: speaks the demo video's narration.
 
 No AI model or AI API runs inside the product. Smart Paste and Payment Check are deterministic code that runs in the browser. No Kaggle or Hugging Face model was trained or used. The logo was drawn as SVG code by tool 1; no image generator was used.
 ```
