@@ -262,7 +262,10 @@ checks pass. It is free and needs no card. The build reads `BASE_PATH` so the sa
 - **Claude Sonnet 5.5**, run as separate sub-agents inside Claude Code: wrote the 50-message
   validation set and the 50-message blind test set, with expected answers, without seeing the parser.
 - **Claude Opus 5.5**, run as a sub-agent inside Claude Code: read the official rulebook and checked
-  the submission against it. It wrote no code.
+  the submission against it. It wrote no application code.
+- **The demo video**: Claude Opus 5.5 wrote the narration from this repository's documents, recorded
+  the live site with Playwright and joined sound to picture. Claude Fable 5.2 designed the title
+  cards and captions. The voice is Microsoft Zira, the offline text-to-speech voice built into Windows.
 
 No AI model runs inside the product. Smart Paste and Payment Check are ordinary deterministic code.
 
