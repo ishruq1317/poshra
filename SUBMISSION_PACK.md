@@ -38,6 +38,8 @@ Hundreds of thousands of people in Bangladesh, many of them women working from h
 Poshra fixes the whole chain on one screen. The seller pastes the customer's message and Smart Paste fills in the name, phone, address, district, courier zone, items and delivery charge, showing exactly which words each field came from and flagging anything it had to guess. Payment Check reads a bKash, Nagad or Rocket message and catches reused transaction IDs, wrong recipient numbers and wrong amounts. Poshra remembers which phone numbers have refused parcels and warns before the next order is saved. The dashboard shows real profit after courier bills, COD fees and return losses. It also produces the confirmation message, a printable invoice and the courier's bulk-upload sheet.
 
 It needs no account and no server: all data stays on the seller's device, it installs like an app and works with no internet, in English and Bangla. The message reader is deterministic and explainable, not a cloud AI call, and its accuracy is measured openly: 94% of whole orders exactly right on a blind test set of 50 messages written by an independent author and scored once.
+
+How it fits the chosen categories: the order desk, stock holds and courier paperwork serve Small Business & Entrepreneurship. Payment Check, the return-risk warning and the real-profit figures serve Personal Finance & Smart Commerce.
 ```
 
 ### 4. Live web app URL
@@ -74,9 +76,13 @@ Not applicable. Poshra has no login. The live URL opens straight into a working 
 ```
 1. Claude Code (Anthropic) running Claude Fable 5.2: planning, application code, tests, documentation and deployment setup, under my direction.
 2. Claude Sonnet 5.5, run as separate sub-agents inside Claude Code: wrote the 50-message validation set and the 50-message blind test set used to measure the message reader, without seeing the reader's code.
+3. Claude Opus 5.5, run as a sub-agent inside Claude Code: read the official rulebook and checked this submission against it. It wrote no code.
 
-No AI model or AI API runs inside the product. Smart Paste and Payment Check are deterministic code that runs in the browser. No Kaggle or Hugging Face model was trained or used.
+No AI model or AI API runs inside the product. Smart Paste and Payment Check are deterministic code that runs in the browser. No Kaggle or Hugging Face model was trained or used. The logo was drawn as SVG code by tool 1; no image generator was used.
 ```
+
+If the demo video uses a text-to-speech voice or any AI video tool, add its name to this list before
+you submit. The rulebook (section 06) says teams must list the AI tools used in their submission.
 
 ### 10. Selected theme and categories
 
@@ -115,6 +121,10 @@ file list, click the first commit in the list, and copy the address from the bro
 
 If you push anything after copying the URL, capture it again.
 
+After you submit, do not push to `main` again until results are announced. The live site deploys
+from `main`, and the rulebook (section 08) says the final commit URL must identify the version
+submitted for evaluation.
+
 ## Before you submit
 
 - [ ] `npm run check` passes on your machine.
@@ -125,6 +135,12 @@ If you push anything after copying the URL, capture it again.
 - [ ] Fields 1 and 2 match your registration exactly.
 
 ## Demo video
+
+What the rulebook asks (section 09): a video is required, there is no length limit, it should explain
+the problem, the users, the solution and the main features, show the working app, and point out
+anything incomplete. The link must open for the judges. It says nothing about who narrates, so your
+own voice or a text-to-speech voice are both within the rules, as long as the recording is of the
+real app and any AI voice tool is listed in field 9.
 
 Aim for about four minutes. Record at 1920×1080 with the browser at 100% zoom. Use a fresh private
 window so the demo shop is in its starting state. Speak slowly; let each result sit on screen for a
@@ -156,6 +172,6 @@ second before moving on.
 
 ## What only you can do
 
-1. **Register** on the event website if you have not yet (the brief gave 5 December 2026, 11:59 PM as the deadline).
+1. **Find your Team ID email.** Registration closed on 5 December 2026. The Team ID arrives by email after the registration payment is verified, and the form needs it. If it is missing, write to the organisers' contact address in the rulebook (section 13).
 2. Record and upload the demo video, and paste its link into field 7.
 3. Fill in fields 1 and 2 and submit the form inside the window.

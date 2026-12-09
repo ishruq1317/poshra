@@ -258,9 +258,11 @@ checks pass. It is free and needs no card. The build reads `BASE_PATH` so the sa
 ## AI tools used
 
 - **Claude Code** (Anthropic) with **Claude Fable 5.2** as the coding agent: planning, application
-  code, tests, documentation and deployment setup, directed by the participant.
+  code, tests, the logo (drawn as SVG code), documentation and deployment setup, directed by the participant.
 - **Claude Sonnet 5.5**, run as separate sub-agents inside Claude Code: wrote the 50-message
   validation set and the 50-message blind test set, with expected answers, without seeing the parser.
+- **Claude Opus 5.5**, run as a sub-agent inside Claude Code: read the official rulebook and checked
+  the submission against it. It wrote no code.
 
 No AI model runs inside the product. Smart Paste and Payment Check are ordinary deterministic code.
 
