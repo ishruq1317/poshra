@@ -1,5 +1,5 @@
 import { money, orderMoney, orderTotal, paidFor, sum } from './order';
-import type { Order, Payment, Product, Settings } from './types';
+import type { Expense, Order, Payment, Product, Settings } from './types';
 
 export type Risk = 'new' | 'trusted' | 'watch' | 'risky';
 
@@ -86,6 +86,12 @@ export interface Summary {
   /** Money burned on returned parcels. */
   returnLeak: number;
   returnRate: number;
+  /** Business costs logged in the period (ads, packaging, other). */
+  spent: number;
+  /** The part of `spent` that went on ads. */
+  ads: number;
+  /** What the seller really kept: true profit on orders minus those costs. */
+  kept: number;
   series: DayPoint[];
   topProducts: { name: string; qty: number; revenue: number }[];
 }
@@ -94,9 +100,10 @@ export interface Summary {
 export function summarize(
   orders: readonly Order[],
   payments: readonly Payment[],
-  settings: Pick<Settings, 'courierCost' | 'codFeePct'>,
+  settings: Pick<Settings, 'courierCost' | 'codFeePct'> & Partial<Pick<Settings, 'courierExtraKg'>>,
   days: number,
   now: number = Date.now(),
+  expenses: readonly Expense[] = [],
 ): Summary {
   const from = startOfDay(now) - (days - 1) * DAY;
   const series: DayPoint[] = Array.from({ length: days }, (_, i) => ({ day: from + i * DAY, sales: 0, profit: 0, orders: 0 }));
@@ -129,9 +136,20 @@ export function summarize(
       acc.returnLeak = money(acc.returnLeak + Math.max(0, -m.profit));
     }
   }
+  let [spent, ads] = [0, 0];
+  for (const e of expenses) {
+    const point = series[Math.floor((startOfDay(e.at) - from) / DAY)];
+    if (e.at < from || !point) continue;
+    point.profit = money(point.profit - e.amount);
+    spent = money(spent + e.amount);
+    if (e.kind === 'ads') ads = money(ads + e.amount);
+  }
   const closed = acc.delivered + acc.returned;
   return {
     ...acc,
+    spent,
+    ads,
+    kept: money(acc.trueProfit - spent),
     returnRate: closed ? acc.returned / closed : 0,
     series,
     topProducts: [...products.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5),

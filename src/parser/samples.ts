@@ -24,6 +24,25 @@ export const ORDER_SAMPLES: readonly OrderSample[] = [
   },
 ];
 
+/** The same three kinds of message for the farm-produce demo shop: weights in kg, a mango pre-booking, a refuser. */
+export const PRODUCE_SAMPLES: readonly OrderSample[] = [
+  {
+    id: 'english',
+    text: 'Hi, please send 3 kg patali gur and 2 jars of sundarban honey.\nName: Farhana Yasmin\nPhone: 01711-000401\nAddress: Flat 6C, Road 11, Banani, Dhaka',
+  },
+  {
+    id: 'bangla',
+    text: 'আসসালামু আলাইকুম। ১০ কেজি হিমসাগর আম আগাম বুকিং দিতে চাই। নাম: সুমি দাস, ঠিকানা: জিন্দাবাজার, সিলেট। মোবাইল ০১৩১১০০০৪০৬',
+  },
+  {
+    id: 'banglish',
+    text: 'apa 2 kg jhola gur r 1ta ghee lagbe. Shakil Ahmed, Fatullah Bazar, Narayanganj. 01911000409',
+  },
+];
+
+/** Try-it messages that match the catalogue of the shop on screen. */
+export const orderSamples = (shop: 'handloom' | 'produce' | undefined): readonly OrderSample[] => (shop === 'produce' ? PRODUCE_SAMPLES : ORDER_SAMPLES);
+
 export interface SmsSample {
   id: 'received' | 'advance' | 'wrongNumber' | 'reused';
   text: string;

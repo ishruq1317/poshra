@@ -101,6 +101,117 @@
   }
 }
 
+/* Opening motion (src/ui/Intro.tsx): sew 0-650ms, bloom 550-1280ms, hold, fold into the logo 1450-1900ms. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--color-jute-deep);
+  clip-path: inset(0 0 0 0 round 0px);
+  --end: inset(10px calc(100% - 48px) calc(100% - 42px) 16px round 7px);
+  --lx: 16px;
+  --ly: 10px;
+  --ls: 0.2;
+  animation:
+    intro-fold 450ms cubic-bezier(0.76, 0, 0.24, 1) 1450ms forwards,
+    intro-done 100ms linear 1900ms forwards;
+}
+@media (min-width: 64rem) {
+  .intro {
+    --end: inset(0 calc(100% - 16rem) 0 0 round 0px);
+    --lx: 14px;
+    --ly: 20px;
+    --ls: 0.275;
+  }
+}
+.intro-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 160px;
+  height: 160px;
+  transform-origin: 0 0;
+  transform: translate(calc(50vw - 80px), calc(50dvh - 120px));
+  animation: intro-land 450ms cubic-bezier(0.76, 0, 0.24, 1) 1450ms forwards;
+}
+.intro-sew {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: intro-sew 650ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.intro-fill {
+  opacity: 0;
+  animation: intro-in 300ms ease-out 350ms forwards;
+}
+.intro-bloom {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-bloom 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.intro-name {
+  position: absolute;
+  left: 0;
+  width: 100vw;
+  top: calc(50dvh + 56px);
+  line-height: 2.5rem;
+  text-align: center;
+  opacity: 0;
+  animation:
+    intro-rise 350ms cubic-bezier(0.22, 1, 0.36, 1) 800ms forwards,
+    intro-out 120ms linear 1450ms forwards;
+}
+@keyframes intro-sew {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes intro-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes intro-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-40deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-land {
+  to {
+    transform: translate(var(--lx), var(--ly)) scale(var(--ls));
+  }
+}
+@keyframes intro-fold {
+  to {
+    clip-path: var(--end);
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-done {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -125,4 +236,23 @@
   main {
     padding: 0 !important;
   }
+}
+
+/* Delivery map: the pin drops in on each new place; its label keeps a paper halo over any district colour. */
+.map-pin {
+  animation: pin-drop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes pin-drop {
+  from {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+.map-label {
+  font: 700 13px var(--font-sans);
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }

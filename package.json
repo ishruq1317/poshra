@@ -18,6 +18,7 @@
     "bench": "vitest run src/parser/benchmark.test.ts --reporter=verbose",
     "e2e": "playwright test",
     "geo": "node scripts/build-geo.mjs",
+    "map": "node scripts/build-map.mjs",
     "secrets": "node scripts/secret-scan.mjs",
     "check": "npm run secrets && npm run lint && npm run typecheck && npm run test && npm run build && npm run e2e",
     "icons": "node scripts/make-icons.mjs"

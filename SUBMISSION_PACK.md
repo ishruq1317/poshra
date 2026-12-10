@@ -1,7 +1,7 @@
 # Submission pack — TechArenaX Vibe Coding Challenge, Season 01
 
-Submission window: **7 December 2026, 12:00 AM to 10 December 2026, 11:59 PM (BST)**, through the
-Google Form on the event website.
+Submission window: **7 December 2026, 12:00 AM to 12 December 2026, 11:59 PM (BST)** (extended from
+10 December), through the Google Form on the event website.
 
 This repository is public. **Do not type your email or team ID into this file.** Fill fields 1 and 2
 straight into the form.
@@ -27,19 +27,21 @@ Poshra (পসরা) — from chat to order in one paste
 **Short description (one sentence)**
 
 ```
-Poshra is an offline-first order desk for Facebook and WhatsApp sellers: paste a customer's chat message in English, Bangla or Banglish and get a ready order, a payment check, a return-risk warning and the profit that is really left.
+Poshra is an offline-first order desk for Facebook and WhatsApp sellers: paste a customer's chat message in English, Bangla or Banglish and get a ready order pinned on a map of Bangladesh, a payment check, a return-risk warning, supplier and stock records, a courier payout check and the profit that is really left.
 ```
 
 **Full description**
 
 ```
-Hundreds of thousands of people in Bangladesh, many of them women working from home, run shops entirely inside Facebook and WhatsApp. Every order arrives as a free-text chat message and is copied by hand into a notebook. Addresses get mistyped, edited or recycled bKash messages slip through, cash-on-delivery parcels are refused at the door, and at month end the seller knows what she sold but not what she kept.
+Hundreds of thousands of people in Bangladesh, many of them women working from home, run shops entirely inside Facebook and WhatsApp. Every order arrives as a free-text chat message and is copied by hand into a notebook. Addresses get mistyped, edited or recycled bKash messages slip through, cash-on-delivery parcels are refused at the door, couriers pay out late or short, and at month end the seller knows what she sold but not what she kept. Sellers of farm produce carry more: goods bought on credit from farmers, stock that spoils, prices by the kilo, and harvests booked months ahead.
 
-Poshra fixes the whole chain on one screen. The seller pastes the customer's message and Smart Paste fills in the name, phone, address, district, courier zone, items and delivery charge, showing exactly which words each field came from and flagging anything it had to guess. Payment Check reads a bKash, Nagad or Rocket message and catches reused transaction IDs, wrong recipient numbers and wrong amounts. Poshra remembers which phone numbers have refused parcels and warns before the next order is saved. The dashboard shows real profit after courier bills, COD fees and return losses. It also produces the confirmation message, a printable invoice and the courier's bulk-upload sheet.
+Poshra fixes the whole chain on one screen. The seller pastes the customer's message and Smart Paste fills in the name, phone, address, district, courier zone, items (by the piece or by the kilo) and delivery charge, showing exactly which words each field came from and flagging anything it had to guess. A map of Bangladesh pins the address and shades the courier zone; when a place name exists in several districts, it asks which one. Payment Check reads a bKash, Nagad or Rocket message and catches reused transaction IDs, wrong recipient numbers and wrong amounts. Poshra remembers which phone numbers have refused parcels and warns before the next order is saved.
 
-It needs no account and no server: all data stays on the seller's device, it installs like an app and works with no internet, in English and Bangla. The message reader is deterministic and explainable, not a cloud AI call, and its accuracy is measured openly: 94% of whole orders exactly right on a blind test set of 50 messages written by an independent author and scored once.
+Behind the counter, it records each batch that comes in from a farmer, weaver or maker, keeps the average cost and best-before dates, warns which batch to send first, and shows what is still owed to every supplier. Sellers can take advance bookings for a coming harvest, such as mangoes in June, and heavier parcels are charged by weight. When the courier sends its payout sheet, Poshra matches it line by line against delivered parcels and flags any short payment. The dashboard shows the profit left after courier bills, COD fees, return losses, ads and packaging, and a map of where orders go and where parcels come back from. It also produces the confirmation message, a printable invoice and the courier's bulk-upload sheet.
 
-How it fits the chosen categories: the order desk, stock holds and courier paperwork serve Small Business & Entrepreneurship. Payment Check, the return-risk warning and the real-profit figures serve Personal Finance & Smart Commerce.
+It needs no account and no server: all data stays on the seller's device, it installs like an app and works with no internet, in English and Bangla. Two demo shops are ready to try, a handloom shop and a farm-produce shop. The message reader is deterministic and explainable, not a cloud AI call, and its accuracy is measured openly: 94% of whole orders exactly right on a blind test set of 50 messages written by an independent author and scored once.
+
+How it fits the three categories: the order desk, delivery map, stock and courier paperwork serve Small Business & Entrepreneurship. Suppliers, stock-in batches, best-before warnings, sale by weight and harvest pre-booking serve Agriculture & Local Supply Chains. Payment Check, the courier payout check, return-risk warnings and profit after every cost serve Personal Finance & Smart Commerce.
 ```
 
 ### 4. Live web app URL
@@ -96,7 +98,7 @@ No AI model or AI API runs inside the product. Smart Paste and Payment Check are
 
 ```
 Theme 03 — Power Everyday Business
-Categories: (1) Small Business & Entrepreneurship, (3) Personal Finance & Smart Commerce
+Categories: (1) Small Business & Entrepreneurship, (2) Agriculture & Local Supply Chains, (3) Personal Finance & Smart Commerce
 ```
 
 ## How to capture the final commit URL

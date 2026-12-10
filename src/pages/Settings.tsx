@@ -1,8 +1,8 @@
-import { Download, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import { Download, RotateCcw, Sprout, Sparkles, Upload } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useApp } from '@/app/store';
 import { exportBackup, importBackup, loadDemo, saveSettings, startFresh, validateBackup, type Backup } from '@/db/db';
-import { ZONES, type Currency, type Lang, type Settings, type Zone } from '@/domain/types';
+import { ZONES, type Currency, type DemoShop, type Lang, type Settings, type Zone } from '@/domain/types';
 import { findPhones } from '@/parser/parseOrder';
 import { normalize } from '@/parser/text';
 import { downloadFile, fileDate } from '@/ui/browser';
@@ -26,6 +26,8 @@ function ShopForm({ settings }: { settings: Settings }) {
   const [charge, setCharge] = useState(perZone(settings.deliveryCharge));
   const [courier, setCourier] = useState(perZone(settings.courierCost));
   const [codFee, setCodFee] = useState(String(settings.codFeePct));
+  const [extraKg, setExtraKg] = useState(String(settings.extraKgCharge));
+  const [courierKg, setCourierKg] = useState(String(settings.courierExtraKg));
   const [error, setError] = useState<{ shopName?: string; shopPhone?: string; usdRate?: string }>({});
 
   const submit = async (e: FormEvent) => {
@@ -45,6 +47,8 @@ function ShopForm({ settings }: { settings: Settings }) {
         deliveryCharge: toNumbers(charge),
         courierCost: toNumbers(courier),
         codFeePct: Math.min(100, amount(codFee)),
+        extraKgCharge: amount(extraKg),
+        courierExtraKg: amount(courierKg),
       });
       toast(t('settings.saved'));
     } catch {
@@ -126,6 +130,12 @@ function ShopForm({ settings }: { settings: Settings }) {
           </table>
         </ScrollArea>
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('settings.extraKg')} hint={t('settings.extraKgHint')}>
+            {(c) => <input {...c} className={`${inputCls} tabular`} type="number" min={0} step="any" inputMode="decimal" value={extraKg} onChange={(e) => setExtraKg(e.target.value)} />}
+          </Field>
+          <Field label={t('settings.courierKg')} hint={t('settings.courierKgHint')}>
+            {(c) => <input {...c} className={`${inputCls} tabular`} type="number" min={0} step="any" inputMode="decimal" value={courierKg} onChange={(e) => setCourierKg(e.target.value)} />}
+          </Field>
           <Field label={t('settings.codFee')} hint={t('settings.codFeeHint')}>
             {(c) => <input {...c} className={`${inputCls} tabular`} type="number" min={0} max={100} step="any" inputMode="decimal" value={codFee} onChange={(e) => setCodFee(e.target.value)} />}
           </Field>
@@ -147,7 +157,7 @@ function ShopForm({ settings }: { settings: Settings }) {
 export function SettingsPage() {
   const { settings, t, fmt } = useApp();
   const toast = useToast();
-  const [ask, setAsk] = useState<'demo' | 'fresh' | null>(null);
+  const [ask, setAsk] = useState<DemoShop | 'fresh' | null>(null);
   const [pending, setPending] = useState<Backup | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
@@ -218,7 +228,10 @@ export function SettingsPage() {
           <p className="text-sm text-muted">{t('settings.currencyHint', { rate: fmt.num(settings.usdRate, 2) })}</p>
         </section>
 
-        <ShopForm key={JSON.stringify([settings.shopName, settings.shopPhone, settings.usdRate, settings.deliveryCharge, settings.courierCost, settings.codFeePct])} settings={settings} />
+        <ShopForm
+          key={JSON.stringify([settings.shopName, settings.shopPhone, settings.usdRate, settings.deliveryCharge, settings.courierCost, settings.codFeePct, settings.extraKgCharge, settings.courierExtraKg])}
+          settings={settings}
+        />
 
         <section aria-labelledby="data-h" className={`${card} grid gap-4 p-5`}>
           <div>
@@ -253,9 +266,13 @@ export function SettingsPage() {
           )}
           <div className="stitch" />
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setAsk('demo')}>
+            <Button onClick={() => setAsk('handloom')}>
               <RotateCcw size={18} aria-hidden />
-              {t('settings.demo')}
+              {t('settings.demo.handloom')}
+            </Button>
+            <Button onClick={() => setAsk('produce')}>
+              <Sprout size={18} aria-hidden />
+              {t('settings.demo.produce')}
             </Button>
             <Button variant="ghost" onClick={() => setAsk('fresh')} className="text-alta hover:bg-alta-soft">
               {t('settings.fresh')}
@@ -272,10 +289,12 @@ export function SettingsPage() {
       </div>
 
       <ConfirmDialog
-        open={ask === 'demo'}
+        open={ask === 'handloom' || ask === 'produce'}
         onClose={() => setAsk(null)}
-        onConfirm={() => void run(loadDemo, t('settings.demoDone'))}
-        title={t('settings.demo')}
+        onConfirm={() => {
+          if (ask === 'handloom' || ask === 'produce') void run(() => loadDemo(ask), t('settings.demoDone'));
+        }}
+        title={ask === 'produce' ? t('settings.demo.produce') : t('settings.demo.handloom')}
         body={t('settings.replaceWarn')}
         confirmLabel={t('settings.demo')}
         danger

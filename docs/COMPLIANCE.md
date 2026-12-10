@@ -8,11 +8,11 @@ Re-run the commands in the last section before submitting.
 | Rule | Status | Evidence |
 |---|---|---|
 | Exactly one theme | Met | Theme 03, Power Everyday Business. Nothing in the app belongs to another theme. |
-| Categories from that theme only | Met | Small Business & Entrepreneurship (order desk, stock, courier paperwork) and Personal Finance & Smart Commerce (payment check, real profit, return losses). |
+| Categories from that theme only | Met | All three of Theme 03: Small Business & Entrepreneurship (order desk, delivery map, stock, courier paperwork), Agriculture & Local Supply Chains (suppliers, stock-in batches, best-before, sale by weight, harvest pre-booking) and Personal Finance & Smart Commerce (payment check, courier payout check, real profit after returns and costs). |
 | No fake functionality | Met | Every control in the app does what its label says. Each claimed feature is covered by an automated test or was exercised on the live site. There are no "coming soon" screens. |
-| Incomplete features declared | Met | Four planned items are listed as not built in the README and on the app's About page. |
+| Incomplete features declared | Met | Six planned items are listed as not built in the README and on the app's About page. |
 | Original work | Met | No template, UI kit or copied project. Third-party code is limited to the libraries in `THIRD_PARTY_NOTICES.md`. |
-| Third-party licences respected | Met | All dependencies are MIT, ISC, Apache-2.0, MPL-2.0 (test tool only) or OFL-1.1 (fonts). The district data is MIT. All are attributed. |
+| Third-party licences respected | Met | All dependencies are MIT, ISC, Apache-2.0, MPL-2.0 (test tool only) or OFL-1.1 (fonts). The district names are MIT; the map boundaries are geoBoundaries, CC BY 3.0 IGO, credited in the app's About page, the README and `THIRD_PARTY_NOTICES.md`. |
 | AI tools declared | Met | README "AI tools used" and `SUBMISSION_PACK.md` field 9. |
 | Public repository | Met | https://github.com/ishruq1317/poshra |
 | Public live URL | Met | https://ishruq1317.github.io/poshra/ opens with no login. |
@@ -24,7 +24,7 @@ Re-run the commands in the last section before submitting.
 | Claim | Status | Evidence |
 |---|---|---|
 | Parser accuracy figures are real | Met | `npm test` prints them; `src/parser/blind.test.ts` and `heldout.test.ts` fail if they drop. The About page recomputes them in the browser. |
-| The blind set was never tuned on | Met | Commit `05bd50f` added the blind set and its score. The same commit rewrote two regular expressions to satisfy the linter, with identical behaviour and identical scores on all three sets. No parser file has changed since (`git log -- src/parser/parseOrder.ts src/parser/text.ts`), and the three blind failures are still failures. |
+| The blind set was never tuned on | Met | Commit `05bd50f` added the blind set and its score. The same commit rewrote two regular expressions to satisfy the linter, with identical behaviour and identical scores on all three sets. The parser changed once after that, on 10 December 2026, to read decimal kilograms ("2.5 kg") and to list the other districts for a shared place name. Scores on all three sets were compared before and after that change and are identical (development 97.5%, validation 100%, blind 94%), and the three blind failures are still failures. |
 | The limits of the test data are stated | Met | README and About both say the messages are synthetic and AI-written. |
 
 ## Secrets

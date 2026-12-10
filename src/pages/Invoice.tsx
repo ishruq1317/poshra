@@ -83,7 +83,7 @@ export function Invoice() {
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
                   {l.name}
                 </th>
-                <td className="py-2 text-right">{fmt.num(l.qty)}</td>
+                <td className="py-2 text-right">{fmt.num(l.qty)}{l.unit === 'kg' && ` ${t('unit.kg')}`}</td>
                 <td className="py-2 text-right">{fmt.money(l.price)}</td>
                 <td className="py-2 text-right">{fmt.money(l.qty * l.price)}</td>
               </tr>

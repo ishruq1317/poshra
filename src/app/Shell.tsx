@@ -1,9 +1,9 @@
-import { ClipboardList, Ellipsis, House, Info, Package, Plus, Settings, ShieldCheck, Users, WifiOff } from 'lucide-react';
+import { ClipboardList, Ellipsis, House, Info, Package, Plus, Settings, ShieldCheck, Sprout, Users, Wallet, WifiOff } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { saveSettings } from '@/db/db';
+import { loadDemo, saveSettings } from '@/db/db';
 import type { Key } from '@/i18n';
-import { btn, Dialog } from '@/ui/kit';
+import { btn, ConfirmDialog, Dialog } from '@/ui/kit';
 import { Logo } from '@/ui/Logo';
 import { useApp } from './store';
 
@@ -13,6 +13,8 @@ const NAV: readonly { to: string; label: Key; icon: typeof House; primary: boole
   { to: '/payments', label: 'nav.payments', icon: ShieldCheck, primary: true },
   { to: '/customers', label: 'nav.customers', icon: Users, primary: false },
   { to: '/products', label: 'nav.products', icon: Package, primary: false },
+  { to: '/suppliers', label: 'nav.suppliers', icon: Sprout, primary: false },
+  { to: '/money', label: 'nav.money', icon: Wallet, primary: false },
   { to: '/settings', label: 'nav.settings', icon: Settings, primary: false },
   { to: '/about', label: 'nav.about', icon: Info, primary: false },
 ];
@@ -43,6 +45,8 @@ export function Shell({ fallback }: { fallback: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const otherShop = settings.demoShop === 'produce' ? 'handloom' : 'produce';
   const online = useSyncExternalStore(
     subscribeOnline,
     () => navigator.onLine,
@@ -118,8 +122,19 @@ export function Shell({ fallback }: { fallback: ReactNode }) {
               <Link to="/settings" className="font-bold underline underline-offset-2">
                 {t('shell.demoAction')}
               </Link>
+              <button type="button" onClick={() => setSwitching(true)} className="font-bold underline underline-offset-2">
+                {t(`shell.demoTry.${otherShop}`)}
+              </button>
             </p>
           )}
+          <ConfirmDialog
+            open={switching}
+            onClose={() => setSwitching(false)}
+            onConfirm={() => void loadDemo(otherShop)}
+            title={t(`settings.demo.${otherShop}`)}
+            body={t('settings.replaceWarn')}
+            confirmLabel={t('settings.demo')}
+          />
           <Suspense fallback={fallback}>
             <Outlet />
           </Suspense>

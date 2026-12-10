@@ -65,9 +65,12 @@ export const ADDRESS_WORDS = new WordSet(
   হোস্টেল বিশ্ববিদ্যালয় কলেজ স্কুল হাসপাতাল মসজিদ মন্দির স্টেশন স্ট্যান্ড ব্রিজ সেতু ঘাট গেট পাশে সামনে কাছে`.split(/\s+/),
 );
 
-/** Counting suffixes that follow a number: "2 ta", "৩টি", "1 pcs". */
+/** Weight words: a number before one of these is kilograms, and may be a decimal ("2.5 kg"). */
+export const KG_WORDS = new WordSet(`kg kgs kilo কেজি`.split(/\s+/));
+
+/** Counting suffixes that follow a number: "2 ta", "৩টি", "1 pcs", and weights for produce: "5 kg", "৫ কেজি". */
 export const UNIT_WORDS = new WordSet(
-  `ta ti tai pcs pc pis piece pieces khana jora set sets pair pairs x টা টি খানা জোড়া সেট পিস`.split(/\s+/),
+  `ta ti tai pcs pc pis piece pieces khana jora set sets pair pairs x kg kgs kilo jar jars boyam টা টি খানা জোড়া সেট পিস কেজি বয়াম`.split(/\s+/),
 );
 
 /** A number followed by one of these is money or a measurement, not a quantity. */

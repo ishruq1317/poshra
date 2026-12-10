@@ -1,14 +1,35 @@
-import { ArrowRight, ClipboardPaste, Inbox, PackageCheck, PartyPopper, ShieldAlert, Truck, TriangleAlert } from 'lucide-react';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowRight, CalendarClock, ClipboardPaste, HandCoins, Inbox, PackageCheck, PartyPopper, ShieldAlert, Truck, TriangleAlert, Wallet } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApp } from '@/app/store';
 import { lowStock, summarize } from '@/domain/insights';
+import { sum } from '@/domain/order';
+import { cashWithCourier } from '@/domain/payouts';
+import { expiringSoon, supplierAccounts } from '@/domain/supply';
 import type { Key } from '@/i18n';
-import { ORDER_SAMPLES } from '@/parser/samples';
+import { ORDER_SAMPLES, orderSamples } from '@/parser/samples';
 import { BarChart } from '@/ui/BarChart';
 import { Button, btn, card, PageHeader, ScrollArea, Segmented } from '@/ui/kit';
 
 const DAY = 86_400_000;
+const OrdersMap = lazy(() => import('@/map/BdMap').then((m) => ({ default: m.OrdersMap })));
+
+/** A balance that sits outside the seller's hands, linking to the page that settles it. */
+function Owed({ to, icon, label, value, note }: { to: string; icon: ReactNode; label: string; value: string; note: string }) {
+  return (
+    <li>
+      <Link to={to} className={`${card} flex h-full items-center gap-3 p-4 hover:border-jute`}>
+        {icon}
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-muted">{label}</span>
+          <span className="tabular block font-display text-2xl font-extrabold">{value}</span>
+          <span className="block text-sm text-muted">{note}</span>
+        </span>
+        <ArrowRight size={18} className="ml-auto shrink-0 text-muted" aria-hidden />
+      </Link>
+    </li>
+  );
+}
 
 function Tile({ label, value, note, tone = 'plain' }: { label: string; value: string; note?: ReactNode; tone?: 'plain' | 'good' | 'bad' }) {
   const look = tone === 'good' ? 'border-jute bg-jute-soft' : tone === 'bad' ? 'border-alta/40 bg-alta-soft' : 'border-line bg-card';
@@ -22,13 +43,18 @@ function Tile({ label, value, note, tone = 'plain' }: { label: string; value: st
 }
 
 export function Dashboard() {
-  const { settings, orders, payments, products, customers, t, fmt } = useApp();
+  const { settings, orders, payments, products, customers, expenses, payouts, suppliers, stockIns, supplierPayments, t, fmt } = useApp();
   const navigate = useNavigate();
   const [days, setDays] = useState<'7' | '30'>('7');
   const [message, setMessage] = useState('');
   const [now] = useState(Date.now);
 
-  const s = useMemo(() => summarize(orders, payments, settings, Number(days), now), [orders, payments, settings, days, now]);
+  const s = useMemo(() => summarize(orders, payments, settings, Number(days), now, expenses), [orders, payments, settings, days, now, expenses]);
+  const from = new Date(now).setHours(0, 0, 0, 0) - (Number(days) - 1) * DAY;
+  const periodOrders = useMemo(() => orders.filter((o) => o.createdAt >= from), [orders, from]);
+  const withCourier = useMemo(() => cashWithCourier(orders, payments, payouts, settings), [orders, payments, payouts, settings]);
+  const owing = useMemo(() => supplierAccounts(suppliers, stockIns, supplierPayments).filter((a) => a.due > 0), [suppliers, stockIns, supplierPayments]);
+  const samples = orderSamples(settings.demoShop);
   // Whatever is left between "profit on goods" and "what stayed" after return losses is the delivery side:
   // fees collected from customers minus courier bills and COD handling.
   const deliveryNet = s.trueProfit - s.grossProfit + s.returnLeak;
@@ -40,9 +66,10 @@ export function Dashboard() {
       stuck: orders.filter((o) => o.status === 'shipped' && now - o.updatedAt > 3 * DAY),
       riskyOpen: orders.filter((o) => (o.status === 'new' || o.status === 'confirmed') && risky.has(o.phone)),
       low: lowStock(products),
+      expiring: expiringSoon(products, stockIns, now),
     };
-  }, [orders, customers, products, now]);
-  const nothingToDo = !todo.fresh.length && !todo.stuck.length && !todo.riskyOpen.length && !todo.low.length;
+  }, [orders, customers, products, stockIns, now]);
+  const nothingToDo = !todo.fresh.length && !todo.stuck.length && !todo.riskyOpen.length && !todo.low.length && !todo.expiring.length;
 
   const read = (text: string) => navigate('/orders/new', { state: { message: text } });
   const submit = (e: FormEvent) => {
@@ -75,12 +102,12 @@ export function Dashboard() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
-            placeholder={t('paste.placeholder')}
+            placeholder={t(settings.demoShop === 'produce' ? 'paste.placeholder.produce' : 'paste.placeholder')}
             className="block w-full rounded-2xl border-2 border-transparent bg-card p-4 text-ink placeholder:text-muted"
           />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-paper/90">{t('paste.try')}</span>
-            {ORDER_SAMPLES.map((sample) => (
+            {samples.map((sample) => (
               <button
                 key={sample.id}
                 type="button"
@@ -147,6 +174,18 @@ export function Dashboard() {
                 </Link>
               </li>
             )}
+            {todo.expiring.length > 0 && (
+              <li>
+                <Link to="/suppliers" className={`${card} flex h-full items-center gap-3 border-marigold p-4 hover:border-amber-ink`}>
+                  <CalendarClock size={24} className="shrink-0 text-amber-ink" aria-hidden />
+                  <span>
+                    <span className="block font-bold">{t('home.needs.expiring', { n: fmt.num(todo.expiring.length) })}</span>
+                    <span className="text-sm text-muted">{todo.expiring.map((x) => `${x.product.name}: ${fmt.num(x.qty)}${x.product.unit === 'kg' ? ` ${t('unit.kg')}` : ''} · ${fmt.date(x.bestBefore)}`).join(' · ')}</span>
+                  </span>
+                  <ArrowRight size={18} className="ml-auto shrink-0 text-muted" aria-hidden />
+                </Link>
+              </li>
+            )}
             {todo.low.length > 0 && (
               <li>
                 <Link to="/products" className={`${card} flex h-full items-center gap-3 p-4 hover:border-jute`}>
@@ -202,6 +241,29 @@ export function Dashboard() {
                 tone={s.returnLeak > 0 ? 'bad' : 'plain'}
               />
             </dl>
+
+            {(withCourier.length > 0 || owing.length > 0) && (
+              <ul className="mt-3 grid gap-3 md:grid-cols-2" aria-label={t('home.cash.title')}>
+                {withCourier.length > 0 && (
+                  <Owed
+                    to="/money"
+                    icon={<Wallet size={26} className="shrink-0 text-neel" aria-hidden />}
+                    label={t('home.cash.courier')}
+                    value={fmt.money(sum(withCourier.map((x) => x.expected)))}
+                    note={t('home.cash.courierNote', { n: fmt.num(withCourier.length) })}
+                  />
+                )}
+                {owing.length > 0 && (
+                  <Owed
+                    to="/suppliers"
+                    icon={<HandCoins size={26} className="shrink-0 text-amber-ink" aria-hidden />}
+                    label={t('home.cash.suppliers')}
+                    value={fmt.money(sum(owing.map((a) => a.due)))}
+                    note={t('home.cash.suppliersNote', { n: fmt.num(owing.length) })}
+                  />
+                )}
+              </ul>
+            )}
 
             <div className="mt-4 grid gap-4 lg:grid-cols-5">
               <div className={`${card} p-5 lg:col-span-3`}>
@@ -275,6 +337,22 @@ export function Dashboard() {
                     <dt className="font-bold">{t('home.truth.kept')}</dt>
                     <dd className="font-display text-2xl font-extrabold text-jute-deep">{fmt.money(s.trueProfit)}</dd>
                   </div>
+                  {s.spent > 0 && (
+                    <>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <dt>
+                          <Link to="/money" className="underline decoration-line underline-offset-2 hover:decoration-jute">
+                            {t('home.truth.spent', { ads: fmt.money(s.ads) })}
+                          </Link>
+                        </dt>
+                        <dd className="font-semibold text-alta">{fmt.money(-s.spent)}</dd>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-3 rounded-lg bg-jute-soft px-2 py-1.5">
+                        <dt className="font-bold">{t('home.truth.afterCosts')}</dt>
+                        <dd className="font-display text-xl font-extrabold text-jute-deep">{fmt.money(s.kept)}</dd>
+                      </div>
+                    </>
+                  )}
                 </dl>
                 {s.grossProfit > s.trueProfit && (
                   <p className="mt-3 rounded-lg bg-marigold-soft px-3 py-2 text-sm text-amber-ink">{t('home.truth.gap', { gap: fmt.money(s.grossProfit - s.trueProfit) })}</p>
@@ -290,13 +368,21 @@ export function Dashboard() {
                     <li key={p.name} className="flex items-baseline gap-3">
                       <span className="tabular w-5 font-bold text-muted">{fmt.num(i + 1)}</span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-                      <span className="tabular text-sm text-muted">{t('home.top.sold', { n: fmt.num(p.qty) })}</span>
+                      <span className="tabular text-sm text-muted">{t('home.top.sold', { n: products.find((x) => x.name === p.name)?.unit === 'kg' ? `${fmt.num(p.qty)} ${t('unit.kg')}` : fmt.num(p.qty) })}</span>
                       <span className="tabular w-24 text-right font-semibold">{fmt.money(p.revenue)}</span>
                     </li>
                   ))}
                 </ol>
               </div>
             )}
+
+            <div className={`${card} mt-4 p-5`}>
+              <h3 className="text-lg font-bold">{t('home.map.title')}</h3>
+              <p className="mb-3 text-sm text-muted">{t('home.map.sub')}</p>
+              <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-paper" />}>
+                <OrdersMap orders={periodOrders} />
+              </Suspense>
+            </div>
           </>
         )}
       </section>

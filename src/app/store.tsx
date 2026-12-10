@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { db, ensureSeeded, getSettings } from '@/db/db';
 import { customersFrom, type Customer } from '@/domain/insights';
-import type { Order, Payment, Product, Settings } from '@/domain/types';
+import type { Expense, Order, Payment, Payout, Product, Settings, StockIn, Supplier, SupplierPayment } from '@/domain/types';
 import { translate, type Key } from '@/i18n';
 import { Logo } from '@/ui/Logo';
 
@@ -24,13 +24,20 @@ export interface App {
   orders: Order[];
   payments: Payment[];
   customers: Customer[];
+  suppliers: Supplier[];
+  /** Newest first. */
+  stockIns: StockIn[];
+  supplierPayments: SupplierPayment[];
+  /** Newest first. */
+  expenses: Expense[];
+  payouts: Payout[];
   t: (key: Key, vars?: Record<string, string | number>) => string;
   fmt: Fmt;
 }
 
 export function makeFmt(s: Pick<Settings, 'lang' | 'currency' | 'usdRate'>): Fmt {
   const locale = s.lang === 'bn' ? 'bn-BD' : 'en-US';
-  const num = (n: number, fractionDigits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: fractionDigits }).format(n);
+  const num = (n: number, fractionDigits = 2) => new Intl.NumberFormat(locale, { maximumFractionDigits: fractionDigits }).format(n);
   const day = new Intl.DateTimeFormat(s.lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' });
   const clock = new Intl.DateTimeFormat(s.lang === 'bn' ? 'bn-BD' : 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
   const plain = new Intl.NumberFormat(locale, { useGrouping: false });
@@ -78,23 +85,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const products = useLiveQuery<Product[] | undefined>(() => (seeded ? db.products.toArray() : undefined), [seeded]);
   const orders = useLiveQuery<Order[] | undefined>(() => (seeded ? db.orders.orderBy('createdAt').reverse().toArray() : undefined), [seeded]);
   const payments = useLiveQuery<Payment[] | undefined>(() => (seeded ? db.payments.toArray() : undefined), [seeded]);
+  const suppliers = useLiveQuery<Supplier[] | undefined>(() => (seeded ? db.suppliers.toArray() : undefined), [seeded]);
+  const stockIns = useLiveQuery<StockIn[] | undefined>(() => (seeded ? db.stockIns.orderBy('at').reverse().toArray() : undefined), [seeded]);
+  const supplierPayments = useLiveQuery<SupplierPayment[] | undefined>(() => (seeded ? db.supplierPayments.toArray() : undefined), [seeded]);
+  const expenses = useLiveQuery<Expense[] | undefined>(() => (seeded ? db.expenses.orderBy('at').reverse().toArray() : undefined), [seeded]);
+  const payouts = useLiveQuery<Payout[] | undefined>(() => (seeded ? db.payouts.toArray() : undefined), [seeded]);
 
   useEffect(() => {
     if (settings) document.documentElement.lang = settings.lang;
   }, [settings]);
 
   const app = useMemo<App | null>(() => {
-    if (!settings || !products || !orders || !payments) return null;
+    if (!settings || !products || !orders || !payments || !suppliers || !stockIns || !supplierPayments || !expenses || !payouts) return null;
     return {
       settings,
       products: [...products].sort((a, b) => a.name.localeCompare(b.name)),
       orders,
       payments,
       customers: customersFrom(orders),
+      suppliers: [...suppliers].sort((a, b) => a.name.localeCompare(b.name)),
+      stockIns,
+      supplierPayments,
+      expenses,
+      payouts,
       t: (key, vars) => translate(settings.lang, key, vars),
       fmt: makeFmt(settings),
     };
-  }, [settings, products, orders, payments]);
+  }, [settings, products, orders, payments, suppliers, stockIns, supplierPayments, expenses, payouts]);
 
   if (bootError) {
     return (

@@ -1,4 +1,4 @@
-import type { Order, OrderLine, OrderStatus, Payment, Settings } from './types';
+import type { Order, OrderLine, OrderStatus, Payment, Product, Settings, Zone } from './types';
 
 /** Round to paisa so repeated float sums never drift (0.1 + 0.2 problem). */
 export const money = (n: number): number => Math.round(n * 100) / 100;
@@ -66,6 +66,29 @@ export function stockDelta(prev: Order | null, next: Order | null): Map<string, 
   return delta;
 }
 
+/** Parcel weight in kg: kg products weigh their quantity, others their per-unit weight (unknown = 0). */
+export function parcelKg(lines: readonly Pick<OrderLine, 'productId' | 'qty'>[], products: readonly Product[]): number {
+  return money(
+    lines.reduce((kg, l) => {
+      const p = l.productId ? products.find((x) => x.id === l.productId) : undefined;
+      return kg + l.qty * (p?.unit === 'kg' ? 1 : (p?.weightKg ?? 0));
+    }, 0),
+  );
+}
+
+/** Couriers price the first kg in the zone rate and add a fee for each started kg after it. */
+export const extraKg = (kg: number): number => Math.max(0, Math.ceil(money(kg) - 1));
+
+/** What the customer pays for delivery: the zone rate plus the weight surcharge. */
+export const deliveryFor = (zone: Zone, kg: number, s: Pick<Settings, 'deliveryCharge' | 'extraKgCharge'>): number =>
+  money(s.deliveryCharge[zone] + extraKg(kg) * s.extraKgCharge);
+
+type CourierRates = Pick<Settings, 'courierCost' | 'codFeePct'> & Partial<Pick<Settings, 'courierExtraKg'>>;
+
+/** What the courier bills the seller for carrying this parcel, before the COD fee. */
+export const courierBill = (o: Pick<Order, 'zone' | 'weightKg'>, s: CourierRates): number =>
+  money(s.courierCost[o.zone] + extraKg(o.weightKg ?? 0) * (s.courierExtraKg ?? 0));
+
 export interface OrderMoney {
   /** Goods value after discount. */
   goods: number;
@@ -83,10 +106,10 @@ export interface OrderMoney {
  * Delivered: goods − cost + delivery collected − courier bill − COD fee.
  * Returned: the goods come back, but the courier bill is gone; any advance the customer paid is kept.
  */
-export function orderMoney(o: Order, paid: number, s: Pick<Settings, 'courierCost' | 'codFeePct'>): OrderMoney {
+export function orderMoney(o: Order, paid: number, s: CourierRates): OrderMoney {
   const goods = money(linesTotal(o.lines) - o.discount);
   const cogs = linesCost(o.lines);
-  const courier = s.courierCost[o.zone];
+  const courier = courierBill(o, s);
   if (o.status === 'delivered') {
     const codFee = money((codDue(o, paid) * s.codFeePct) / 100);
     const deliveryOut = money(courier + codFee);
@@ -96,4 +119,12 @@ export function orderMoney(o: Order, paid: number, s: Pick<Settings, 'courierCos
     return { goods: 0, cogs: 0, deliveryIn: paid, deliveryOut: courier, profit: money(paid - courier) };
   }
   return { goods: 0, cogs: 0, deliveryIn: 0, deliveryOut: 0, profit: 0 };
+}
+
+/**
+ * What the courier should pay out for a delivered COD parcel: the cash it collected, less its bill and COD fee.
+ * Negative when the customer prepaid everything: the courier then deducts its bill from other parcels.
+ */
+export function expectedPayout(o: Order, paid: number, s: CourierRates): number {
+  return money(codDue(o, paid) - orderMoney({ ...o, status: 'delivered' }, paid, s).deliveryOut);
 }

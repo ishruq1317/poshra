@@ -15,6 +15,8 @@ const Customers = lazy(() => import('@/pages/Customers').then((m) => ({ default:
 const Invoice = lazy(() => import('@/pages/Invoice').then((m) => ({ default: m.Invoice })));
 const Payments = lazy(() => import('@/pages/Payments').then((m) => ({ default: m.Payments })));
 const Products = lazy(() => import('@/pages/Products').then((m) => ({ default: m.Products })));
+const Suppliers = lazy(() => import('@/pages/Suppliers').then((m) => ({ default: m.Suppliers })));
+const Money = lazy(() => import('@/pages/Money').then((m) => ({ default: m.Money })));
 const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })));
 
 function PageLoading() {
@@ -72,6 +74,8 @@ export function App() {
         <Route path="customers" element={<Customers />} />
         <Route path="products" element={<Products />} />
         <Route path="payments" element={<Payments />} />
+        <Route path="suppliers" element={<Suppliers />} />
+        <Route path="money" element={<Money />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="about" element={<About />} />
         <Route path="*" element={<NotFound />} />

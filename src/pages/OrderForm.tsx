@@ -1,18 +1,22 @@
-import { ArrowLeft, Plus, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, CalendarClock, Plus, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
+import { lazy, Suspense, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useApp } from '@/app/store';
 import { newId, newOrderStub, saveOrder } from '@/db/db';
-import { orderMoney, orderTotal } from '@/domain/order';
-import { ZONES, type Order, type OrderLine, type Settings, type Zone } from '@/domain/types';
+import { courierBill, deliveryFor, money, orderMoney, orderTotal, parcelKg } from '@/domain/order';
+import { expiringSoon } from '@/domain/supply';
+import { ZONES, type Order, type OrderLine, type Zone } from '@/domain/types';
 import type { Key } from '@/i18n';
 import { DISTRICTS, zoneFor } from '@/parser/geo';
 import { findPhones, parseOrder, type Field as ParsedField, type ParsedOrder, type Span, type SpanKind } from '@/parser/parseOrder';
-import { ORDER_SAMPLES } from '@/parser/samples';
+import { ORDER_SAMPLES, orderSamples } from '@/parser/samples';
 import { normalize } from '@/parser/text';
 import { Button, btn, card, Field, inputCls, PageHeader, Segmented } from '@/ui/kit';
 import { RiskBadge } from '@/ui/orderBits';
 import { useToast } from '@/ui/toast';
+
+// The map and its data load only when the order form opens, keeping the first screen light.
+const DeliveryMap = lazy(() => import('@/map/BdMap').then((m) => ({ default: m.DeliveryMap })));
 
 interface DraftLine {
   key: string;
@@ -32,7 +36,8 @@ interface Draft {
   area: string;
   zone: Zone;
   lines: DraftLine[];
-  deliveryCharge: string;
+  /** null = automatic: the zone rate plus the weight surcharge, following every change to zone or items. */
+  deliveryCharge: string | null;
   discount: string;
   note: string;
 }
@@ -44,17 +49,16 @@ const amount = (text: string): number => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
-function fromParsed(p: ParsedOrder, settings: Settings): Draft {
-  const zone = p.zone ?? 'inside';
+function fromParsed(p: ParsedOrder): Draft {
   return {
     customerName: p.customerName,
     phone: p.phone,
     address: p.address,
     district: p.district,
     area: p.area,
-    zone,
+    zone: p.zone ?? 'inside',
     lines: p.lines.map((l) => ({ key: newId(), productId: l.productId, name: l.name, qty: String(l.qty), price: l.price ? String(l.price) : '', cost: l.cost })),
-    deliveryCharge: String(settings.deliveryCharge[zone]),
+    deliveryCharge: null,
     discount: '',
     note: p.note,
   };
@@ -109,19 +113,20 @@ function Highlighted({ text, spans }: { text: string; spans: readonly Span[] }) 
 }
 
 export function OrderForm({ existing }: { existing?: Order }) {
-  const { settings, products, customers, t, fmt } = useApp();
+  const { settings, products, customers, stockIns, t, fmt } = useApp();
   const navigate = useNavigate();
   const toast = useToast();
   const location = useLocation();
   const initialMessage = existing?.rawMessage ?? (location.state as { message?: string } | null)?.message ?? '';
 
   const [message, setMessage] = useState(initialMessage);
-  const [draft, setDraft] = useState<Draft>(() => (existing ? fromOrder(existing) : fromParsed(parseOrder(initialMessage, products), settings)));
+  const [draft, setDraft] = useState<Draft>(() => (existing ? fromOrder(existing) : fromParsed(parseOrder(initialMessage, products))));
   /** True once the seller has edited the form by hand; from then on pasting never overwrites their work. */
   const [touched, setTouched] = useState(Boolean(existing));
   const [errors, setErrors] = useState<Partial<Record<ErrorField, string>>>({});
   const [saving, setSaving] = useState(false);
   const errorSummary = useRef<HTMLDivElement>(null);
+  const [now] = useState(Date.now);
 
   const parsed = useMemo(() => parseOrder(message, products), [message, products]);
   const hasMessage = message.trim() !== '';
@@ -129,10 +134,10 @@ export function OrderForm({ existing }: { existing?: Order }) {
 
   const onMessage = (text: string) => {
     setMessage(text);
-    if (!touched) setDraft(fromParsed(parseOrder(text, products), settings));
+    if (!touched) setDraft(fromParsed(parseOrder(text, products)));
   };
   const reread = () => {
-    setDraft(fromParsed(parsed, settings));
+    setDraft(fromParsed(parsed));
     setTouched(false);
     setErrors({});
   };
@@ -140,10 +145,10 @@ export function OrderForm({ existing }: { existing?: Order }) {
     setDraft((d) => ({ ...d, ...patch }));
     setTouched(true);
   };
-  const setZone = (zone: Zone) => edit({ zone, deliveryCharge: String(settings.deliveryCharge[zone]) });
-  const setDistrict = (district: string) => {
+  const setZone = (zone: Zone) => edit({ zone, deliveryCharge: null });
+  const setDistrict = (district: string, area?: string) => {
     const zone = district ? zoneFor(district) : draft.zone;
-    edit({ district, zone, deliveryCharge: String(settings.deliveryCharge[zone]) });
+    edit({ district, zone, deliveryCharge: null, ...(area === undefined ? {} : { area }) });
   };
   const setLine = (key: string, patch: Partial<DraftLine>) => edit({ lines: draft.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) });
   const pickProduct = (key: string, productId: string) => {
@@ -152,7 +157,15 @@ export function OrderForm({ existing }: { existing?: Order }) {
   };
 
   const phone = findPhones(normalize(draft.phone))[0]?.value ?? '';
-  const lines: OrderLine[] = draft.lines.map((l) => ({ productId: l.productId, name: l.name.trim(), qty: Math.floor(amount(l.qty)), price: amount(l.price), cost: l.cost }));
+  const productOf = (id: string | null) => (id ? products.find((p) => p.id === id) : undefined);
+  // Produce sold by weight takes 2.5 (kg); everything else is a whole count.
+  const lines: OrderLine[] = draft.lines.map((l) => {
+    const byKg = productOf(l.productId)?.unit === 'kg';
+    return { productId: l.productId, name: l.name.trim(), qty: byKg ? money(amount(l.qty)) : Math.floor(amount(l.qty)), price: amount(l.price), cost: l.cost, ...(byKg ? { unit: 'kg' as const } : {}) };
+  });
+  const kg = parcelKg(lines, products);
+  const autoCharge = deliveryFor(draft.zone, kg, settings);
+  const charge = draft.deliveryCharge === null ? autoCharge : amount(draft.deliveryCharge);
   const build = (base: Pick<Order, 'id' | 'no' | 'createdAt' | 'status' | 'source'>): Order => ({
     ...base,
     updatedAt: base.createdAt,
@@ -163,7 +176,8 @@ export function OrderForm({ existing }: { existing?: Order }) {
     area: draft.area.trim(),
     zone: draft.zone,
     lines,
-    deliveryCharge: amount(draft.deliveryCharge),
+    deliveryCharge: charge,
+    ...(kg > 0 ? { weightKg: kg } : {}),
     discount: amount(draft.discount),
     note: draft.note.trim(),
     ...(hasMessage ? { rawMessage: message.trim() } : {}),
@@ -172,7 +186,12 @@ export function OrderForm({ existing }: { existing?: Order }) {
   const preview = build({ id: '', no: 0, createdAt: 0, status: 'delivered', source: 'manual' });
   const total = orderTotal(preview);
   const ifDelivered = orderMoney(preview, 0, settings).profit;
-  const ifReturned = settings.courierCost[draft.zone];
+  const ifReturned = courierBill({ zone: draft.zone, weightKg: kg }, settings);
+  const inOrder = products.filter((p) => lines.some((l) => l.productId === p.id));
+  const preorders = inOrder.filter((p) => p.shipsFrom && p.shipsFrom > now);
+  const expiring = expiringSoon(inOrder, stockIns, now);
+  const extraForWeight = money(autoCharge - settings.deliveryCharge[draft.zone]);
+  const samples = orderSamples(settings.demoShop);
   const known = phone ? customers.find((c) => c.phone === phone) : undefined;
 
   const submit = async (e: FormEvent) => {
@@ -181,7 +200,7 @@ export function OrderForm({ existing }: { existing?: Order }) {
     if (!draft.customerName.trim()) found.name = t('form.err.name');
     if (!phone) found.phone = t('form.err.phone');
     if (!draft.address.trim()) found.address = t('form.err.address');
-    if (!lines.length || lines.some((l) => !l.name || l.qty < 1)) found.lines = t('form.err.lines');
+    if (!lines.length || lines.some((l) => !l.name || !(l.qty > 0))) found.lines = t('form.err.lines');
     setErrors(found);
     if (Object.keys(found).length) {
       errorSummary.current?.focus();
@@ -230,18 +249,18 @@ export function OrderForm({ existing }: { existing?: Order }) {
             value={message}
             onChange={(e) => onMessage(e.target.value)}
             rows={5}
-            placeholder={t('paste.placeholder')}
+            placeholder={t(settings.demoShop === 'produce' ? 'paste.placeholder.produce' : 'paste.placeholder')}
             className={inputCls}
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-muted">{t('paste.try')}</span>
-            {ORDER_SAMPLES.map((sample) => (
+            {samples.map((sample) => (
               <button
                 key={sample.id}
                 type="button"
                 onClick={() => {
                   setMessage(sample.text);
-                  setDraft(fromParsed(parseOrder(sample.text, products), settings));
+                  setDraft(fromParsed(parseOrder(sample.text, products)));
                   setTouched(false);
                   setErrors({});
                 }}
@@ -340,6 +359,17 @@ export function OrderForm({ existing }: { existing?: Order }) {
               <Field label={t('form.area')}>{(c) => <input {...c} className={inputCls} value={draft.area} onChange={(e) => edit({ area: e.target.value })} />}</Field>
             </div>
             <Segmented legend={t('form.zone')} value={draft.zone} onChange={setZone} options={ZONES.map((z) => ({ value: z, label: t(`zone.${z}`) }))} />
+            <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-paper" />}>
+              <DeliveryMap
+                district={draft.district}
+                area={draft.area}
+                zone={draft.zone}
+                charge={charge}
+                address={draft.address}
+                choices={hasMessage ? parsed.placeChoices : []}
+                onPick={setDistrict}
+              />
+            </Suspense>
           </section>
 
           <section aria-labelledby="items-title" className={`${card} grid gap-3 p-5 ${unsure.has('items') ? 'border-marigold' : ''}`}>
@@ -348,18 +378,31 @@ export function OrderForm({ existing }: { existing?: Order }) {
             </h2>
             {unsure.has('items') && <p className="rounded-lg bg-marigold-soft px-3 py-2 text-sm text-amber-ink">{t('form.unsureItems')}</p>}
             {errors.lines && <p className="text-sm font-semibold text-alta">{errors.lines}</p>}
+            {preorders.map((p) => (
+              <p key={p.id} className="flex items-start gap-2 rounded-lg bg-neel-soft px-3 py-2 text-sm text-neel">
+                <CalendarClock size={18} className="mt-0.5 shrink-0" aria-hidden />
+                {t('form.preorder', { name: p.name, date: fmt.date(p.shipsFrom!) })}
+              </p>
+            ))}
+            {expiring.map((x) => (
+              <p key={x.product.id} className="flex items-start gap-2 rounded-lg bg-marigold-soft px-3 py-2 text-sm text-amber-ink">
+                <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
+                {t('form.expiring', { name: x.product.name, date: fmt.date(x.bestBefore) })}
+              </p>
+            ))}
             {draft.lines.length === 0 && <p className="stitch-border rounded-xl px-4 py-5 text-center text-muted">{t('form.noItems')}</p>}
             <ul className="grid gap-3">
               {draft.lines.map((l, i) => {
                 const product = l.productId ? products.find((p) => p.id === l.productId) : undefined;
                 const n = fmt.num(i + 1);
-                const short = product && Math.floor(amount(l.qty)) > product.stock;
+                const byKg = product?.unit === 'kg';
+                const short = product && lines[i]!.qty > product.stock;
                 return (
                   <li key={l.key} className="rounded-xl border border-line bg-white p-3">
-                    <div className="grid grid-cols-6 gap-2">
+                    <div className="grid grid-cols-6 gap-2 sm:grid-cols-12">
                       <select
                         aria-label={t('form.line.product', { n })}
-                        className={`${inputCls} col-span-6 sm:col-span-3`}
+                        className={`${inputCls} col-span-6 sm:col-span-5`}
                         value={product ? product.id : ''}
                         onChange={(e) => pickProduct(l.key, e.target.value)}
                       >
@@ -370,19 +413,26 @@ export function OrderForm({ existing }: { existing?: Order }) {
                           </option>
                         ))}
                       </select>
-                      <input
-                        aria-label={t('form.line.qty', { n })}
-                        className={`${inputCls} tabular col-span-2 sm:col-span-1`}
-                        type="number"
-                        min={1}
-                        step={1}
-                        inputMode="numeric"
-                        value={l.qty}
-                        onChange={(e) => setLine(l.key, { qty: e.target.value })}
-                      />
+                      <div className="relative col-span-2 sm:col-span-3">
+                        <input
+                          aria-label={t(byKg ? 'form.line.kg' : 'form.line.qty', { n })}
+                          className={`${inputCls} tabular ${byKg ? 'pr-9' : ''}`}
+                          type="number"
+                          min={byKg ? 0 : 1}
+                          step={byKg ? 'any' : 1}
+                          inputMode={byKg ? 'decimal' : 'numeric'}
+                          value={l.qty}
+                          onChange={(e) => setLine(l.key, { qty: e.target.value })}
+                        />
+                        {byKg && (
+                          <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-sm font-semibold text-muted" aria-hidden>
+                            {t('unit.kg')}
+                          </span>
+                        )}
+                      </div>
                       <input
                         aria-label={t('form.line.price', { n })}
-                        className={`${inputCls} tabular col-span-3 sm:col-span-1`}
+                        className={`${inputCls} tabular col-span-3`}
                         type="number"
                         min={0}
                         step="any"
@@ -391,13 +441,13 @@ export function OrderForm({ existing }: { existing?: Order }) {
                         value={l.price}
                         onChange={(e) => setLine(l.key, { price: e.target.value })}
                       />
-                      <Button variant="ghost" aria-label={t('form.line.remove', { n })} onClick={() => edit({ lines: draft.lines.filter((x) => x.key !== l.key) })} className="col-span-1 px-0 text-alta hover:bg-alta-soft">
+                      <Button variant="ghost" aria-label={t('form.line.remove', { n })} onClick={() => edit({ lines: draft.lines.filter((x) => x.key !== l.key) })} className="col-span-1 px-0! text-alta hover:bg-alta-soft">
                         <Trash2 size={18} aria-hidden />
                       </Button>
                       {!product && (
                         <input
                           aria-label={t('form.line.name', { n })}
-                          className={`${inputCls} col-span-6`}
+                          className={`${inputCls} col-span-6 sm:col-span-12`}
                           placeholder={t('form.line.namePlaceholder')}
                           value={l.name}
                           onChange={(e) => setLine(l.key, { name: e.target.value })}
@@ -427,9 +477,21 @@ export function OrderForm({ existing }: { existing?: Order }) {
               {t('form.money')}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('form.deliveryCharge')} hint={t('form.deliveryHint')}>
+              <Field
+                label={t('form.deliveryCharge')}
+                hint={extraForWeight > 0 && draft.deliveryCharge === null ? t('form.weight', { kg: fmt.num(kg), extra: fmt.money(extraForWeight) }) : t('form.deliveryHint')}
+              >
                 {(c) => (
-                  <input {...c} className={`${inputCls} tabular`} type="number" min={0} step="any" inputMode="decimal" value={draft.deliveryCharge} onChange={(e) => edit({ deliveryCharge: e.target.value })} />
+                  <input
+                    {...c}
+                    className={`${inputCls} tabular`}
+                    type="number"
+                    min={0}
+                    step="any"
+                    inputMode="decimal"
+                    value={draft.deliveryCharge ?? String(autoCharge)}
+                    onChange={(e) => edit({ deliveryCharge: e.target.value })}
+                  />
                 )}
               </Field>
               <Field label={t('form.discount')}>

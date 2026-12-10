@@ -24,6 +24,7 @@ import {
   QTY_LABELS,
   SIZE_WORDS,
   UNIT_WORDS,
+  KG_WORDS,
   type Label,
 } from './lexicon';
 import { normalize, phraseKey, PhraseIndex, tokenize, type Token } from './text';
@@ -51,6 +52,8 @@ export interface ParsedOrder {
   district: string;
   area: string;
   zone: Zone | null;
+  /** The place name fits several districts: each one, so the seller can pick on the map. Empty otherwise. */
+  placeChoices: { district: string; area: string }[];
   lines: ParsedLine[];
   note: string;
   /** Where each field was found in the original message. Sorted, non-overlapping. */
@@ -163,8 +166,17 @@ function findQty(tokens: readonly Token[], from: number, to: number): Qty | null
       if (word) return { n: word[0], end: j, explicit: true };
       continue;
     }
+    const glued = next?.numeric && next.start === tok.end + 1;
+    // "2.5 kg", "0.5 কেজি": the tokenizer splits a decimal in two; a weight word after it makes it a weight.
+    // shortcut: assumes the glue character is a decimal point, since only a weight word follows; "2/5 kg" would misread.
+    const after = tokens[j + 2];
+    if (glued && after && KG_WORDS.has(after) && !(prev?.numeric && tok.start === prev.end + 1)) {
+      return { n: Number(`${tok.text}.${next.text}`), end: j + 2, explicit: true };
+    }
     const n = Number(tok.text);
     if (n < 1 || n > 999) continue;
+    // "10:30", "12/5": a number glued to another number is a time or a date, not a count.
+    if ((prev?.numeric && tok.start === prev.end + 1) || glued) continue;
     if (next && UNIT_WORDS.has(next)) return { n, end: j + 1, explicit: true };
     if (prev && (prev.text === 'x' || QTY_LABELS.has(prev))) return { n, end: j, explicit: true };
     if ((next && NOT_QTY_AFTER.has(next)) || (prev && NOT_QTY_BEFORE.has(prev))) continue;
@@ -478,6 +490,7 @@ export function parseOrder(raw: string, catalog: readonly Product[]): ParsedOrde
     district: geo.district,
     area: geo.area,
     zone: geo.zone,
+    placeChoices: geo.choices,
     lines,
     note: [...notes, ...phones.slice(1).map((p) => p.value)].filter(Boolean).join(' · '),
     spans: tidySpans(raw, spans),

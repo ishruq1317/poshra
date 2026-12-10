@@ -110,8 +110,21 @@ function Benchmark() {
 }
 
 const STEPS: readonly Key[] = ['about.how.1', 'about.how.2', 'about.how.3', 'about.how.4'];
-const WORKS: readonly Key[] = ['about.works.1', 'about.works.2', 'about.works.3', 'about.works.4', 'about.works.5', 'about.works.6', 'about.works.7', 'about.works.8'];
-const PLANNED: readonly Key[] = ['about.planned.1', 'about.planned.2', 'about.planned.3', 'about.planned.4'];
+const WORKS: readonly Key[] = [
+  'about.works.1',
+  'about.works.2',
+  'about.works.3',
+  'about.works.4',
+  'about.works.5',
+  'about.works.9',
+  'about.works.10',
+  'about.works.11',
+  'about.works.12',
+  'about.works.6',
+  'about.works.7',
+  'about.works.8',
+];
+const PLANNED: readonly Key[] = ['about.planned.1', 'about.planned.2', 'about.planned.3', 'about.planned.4', 'about.planned.5', 'about.planned.6'];
 
 export function About() {
   const { t } = useApp();

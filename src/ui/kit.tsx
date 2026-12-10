@@ -254,3 +254,14 @@ export function ConfirmDialog({
     </Dialog>
   );
 }
+
+// ── dates in forms ───────────────────────────────────────────────────────────
+
+/** Timestamp -> the local 'YYYY-MM-DD' that <input type="date"> shows. */
+export const dateInput = (ts: number): string => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** A date input's value -> local midday of that day (safe from timezone edges), or null when left empty. */
+export const fromDateInput = (value: string): number | null => (value ? new Date(`${value}T12:00`).getTime() : null);

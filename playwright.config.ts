@@ -14,7 +14,8 @@ export default defineConfig({
   // The accessibility sweep reloads the app and runs axe on eleven screens; give slow CI machines room.
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  use: { baseURL: LIVE ?? `http://localhost:${PORT}/`, trace: 'retain-on-failure' },
+  // Reduced motion keeps the opening animation out of the way; one test turns it back on to check it.
+  use: { baseURL: LIVE ?? `http://localhost:${PORT}/`, trace: 'retain-on-failure', reducedMotion: 'reduce' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

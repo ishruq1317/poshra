@@ -13,7 +13,7 @@ export function confirmationMessage(o: Order, paid: number, shopName: string, la
   const due = codDue(o, paid);
   // A pasted address usually names the district already; do not print it twice.
   const place = o.address.toLowerCase().includes(o.district.toLowerCase()) ? o.address : [o.address, o.district].filter(Boolean).join(', ');
-  const items = o.lines.map((l) => `${count(l.qty, lang)} × ${l.name} — ${taka(l.qty * l.price, lang)}`);
+  const items = o.lines.map((l) => `${count(l.qty, lang)}${l.unit === 'kg' ? (lang === 'bn' ? ' কেজি' : ' kg') : ''} × ${l.name} — ${taka(l.qty * l.price, lang)}`);
   if (lang === 'bn') {
     return [
       `প্রিয় ${o.customerName},`,
@@ -73,7 +73,7 @@ export function courierCsv(orders: readonly Order[], paidOf: (orderId: string) =
     o.district,
     o.area,
     codDue(o, paidOf(o.id)),
-    o.lines.map((l) => `${l.qty}x ${l.name}`).join('; '),
+    o.lines.map((l) => `${l.qty}${l.unit === 'kg' ? 'kg' : ''}x ${l.name}`).join('; '),
     linesTotal(o.lines),
     o.note,
   ]);

@@ -10,13 +10,16 @@ Poshra is an order desk for people who sell through Facebook and WhatsApp. The s
 message a customer wrote, in English, Bangla or Banglish, and gets a ready order: name, phone,
 address, courier zone, items, delivery charge and total. It then checks the payment message, warns
 about buyers who have refused parcels before, and shows the profit that is really left after courier
-bills and returns. Everything runs on the seller's own device and keeps working with no internet.
+bills and returns. It pins every address on a map of Bangladesh, records what came in from each
+farmer or maker and what is still owed to them, sells by the kilo with advance booking for a coming
+harvest, and checks that the courier paid out every cash-on-delivery parcel. Everything runs on the
+seller's own device and keeps working with no internet.
 
 ![The dashboard of the demo shop](docs/screenshots/01-dashboard.png)
 
 Built for the **TechArenaX Vibe Coding Challenge, Season 01**.
-Theme: **03 — Power Everyday Business**. Categories: **Small Business & Entrepreneurship** and
-**Personal Finance & Smart Commerce**.
+Theme: **03 — Power Everyday Business**. All three of its categories: **Small Business &
+Entrepreneurship**, **Agriculture & Local Supply Chains** and **Personal Finance & Smart Commerce**.
 
 ---
 
@@ -38,6 +41,12 @@ confirmation back. Three things go wrong, again and again:
 
 At the end of the month she knows what she sold. She does not know what she kept.
 
+Shefali has the same problems and a few more. She sells khejur gur, Sundarbans honey, ghee and
+mangoes from Jashore, bought on credit from date-palm tappers, beekeepers and an orchard. She sells
+by the kilo, so the courier charges by weight. Liquid gur spoils in weeks, so the oldest batch must go
+first. Mangoes are booked in advance, months before the harvest. And the courier pays her
+cash-on-delivery money in batches, a few days late, sometimes a little short.
+
 General tools do not fit. Spreadsheets do not read chat messages. Store builders assume a website,
 a card payment and a steady connection. Sumaiya has a phone, mobile money and patchy internet.
 
@@ -57,6 +66,11 @@ hundred orders a month.
 | **Return-risk memory** | Customers are built from the seller's own orders. A number that refused parcels before triggers a warning on the next order, before it is saved. |
 | **Honest profit** | Sales, minus cost of goods, minus courier bills and COD fees, minus the courier money lost on returns. |
 | **The paperwork** | A confirmation message to send back (English or Bangla, copy or open in WhatsApp), a printable invoice, and a courier bulk-upload sheet (CSV). |
+| **Delivery map** | The pasted address is pinned on a map of Bangladesh, the district is outlined and the courier zone shaded, with the charge beside it. A place name found in several districts (there are four Kaliganjs) asks which one. Tap any district to set it. The map is offline data; no address is sent to a map service. |
+| **Suppliers and stock-in** | Each batch from a farmer, weaver or maker raises stock and updates the average cost. Best-before dates warn a week ahead, oldest batch first. Every supplier shows bought, paid and still owed. |
+| **Sell by weight, book the harvest** | Products can be sold by the kilo; Smart Paste reads "2.5 kg" or "২.৫ কেজি". Parcels over 1 kg cost more to deliver, by a rate the seller sets. Products with a future ship date take advance bookings. |
+| **Courier payout check** | Paste or open the courier's payout sheet. Every line is matched to a delivered parcel; short payments and unknown invoices are flagged, and cash still with the courier is shown on the dashboard. |
+| **Costs and the orders map** | Facebook ads, packaging and other costs come off the profit. A map shows which districts the orders go to and where parcels come back from. |
 | **Yours, offline** | No account and no server. Installable as an app, works with no connection, with one-file backup and restore. English and Bangla interface, taka or dollar display. |
 
 | Smart Paste, with a repeat refuser flagged | Payment Check stopping a wrong-number payment |
@@ -67,7 +81,7 @@ hundred orders a month.
 |---|---|
 | <img src="docs/screenshots/10-mobile-bangla.png" alt="Poshra on a phone in Bangla" width="320"> | ![Order](docs/screenshots/03-order.png) |
 
-## Try it in two minutes
+## Try it in five minutes
 
 Open the [live app](https://ishruq1317.github.io/poshra/). No login is needed. It starts as a demo
 shop, "Nokshi by Sumaiya", with a month of orders.
@@ -85,6 +99,16 @@ shop, "Nokshi by Sumaiya", with a month of orders.
 7. **See the evidence.** Open **About** and press **Run the test on this device**. The parser is
    scored on 140 labelled messages in your own browser.
 
+8. **Switch to the farm shop.** In the yellow banner press **Try the farm-produce shop**. Press the
+   sample chip **Bangla message**: ten kilos of Himsagar mango to Sylhet are read, pinned on the map,
+   charged by weight and marked as a pre-booking.
+9. **Follow the supply chain.** Open **Suppliers**: what is owed to each tapper and beekeeper, and the
+   gur batch to send first. Press **Receive** to add a batch.
+10. **Check the courier.** Open **Money** and press **Try a sample sheet**. One parcel was paid ৳50
+    short, and one invoice is not yours.
+11. **Watch it open.** Open the live link in a new private window to see the opening animation
+    (skipped when the device asks for reduced motion).
+
 To use it for a real shop, open **Settings → Start my own shop**.
 
 ## How Smart Paste works
@@ -96,9 +120,10 @@ it runs in a few milliseconds on a cheap phone, and it costs nothing to run.
 1. Normalise the text: Bangla digits to Latin, joiners and stray punctuation removed.
 2. Find mobile numbers first, with or without `+88`, spaces or dashes.
 3. Match items against the seller's own product list, including the nicknames and Banglish
-   spellings they saved, and read quantities such as `2ta`, `৩টি` or `x2`.
+   spellings they saved, and read quantities such as `2ta`, `৩টি`, `x2` or `2.5 kg`.
 4. Recognise all 64 districts, 495 upazilas and the main city areas, then set the courier zone and
-   delivery charge.
+   delivery charge. When an upazila name exists in more than one district, keep the best guess and
+   offer the others on the map.
 5. Sort what is left into name, address and small talk. Anything guessed is flagged.
 
 ### Measured accuracy
@@ -159,9 +184,10 @@ src/
   i18n/     English and Bangla dictionaries (a missing Bangla key is a compile error)
   app/      providers, layout shell, routes
   pages/    one file per screen
-  ui/       buttons, dialogs, fields, toasts, chart
+  map/      Bangladesh district map (generated by scripts/build-map.mjs) and the map components
+  ui/       buttons, dialogs, fields, toasts, chart, opening animation
 e2e/        Playwright journeys and the accessibility sweep
-scripts/    secret scan, district data build, icons, screenshots
+scripts/    secret scan, district and map data builds, icons, screenshots
 ```
 
 **Stack:** React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS 4, Dexie 4 (IndexedDB),
@@ -171,17 +197,18 @@ React Router 8, vite-plugin-pwa (Workbox), Vitest 5, Playwright with axe-core, E
 
 | Check | Result |
 |---|---|
-| Unit tests | 69 tests in 9 files: parser, payment reader, money and stock rules, database, backup, messages, translations |
-| End-to-end tests | 11 journeys, each on a desktop and a phone profile (22 runs), against the production build |
-| Accessibility | axe-core finds **zero WCAG 2.1 A/AA violations** on 11 screens, in both languages, on both profiles |
+| Unit tests | 85 tests in 10 files: parser, payment reader, money and stock rules, suppliers, weights, payout check, database, backup, messages, translations |
+| End-to-end tests | 15 journeys, each on a desktop and a phone profile (30 runs), against the production build |
+| Accessibility | axe-core finds **zero WCAG 2.1 A/AA violations** on 13 screens, in both languages, on both profiles |
 | Console | The end-to-end run fails on any console error; there are none |
 | Types and lint | `tsc` strict with `noUncheckedIndexedAccess`; ESLint with the React compiler and jsx-a11y rules; both clean |
 | Continuous integration | Every push runs secret scan, lint, unit tests, build and end-to-end tests. The site deploys only if all pass |
-| Size | About 180 kB of JavaScript (gzip) on first load; about 1 MB cached for full offline use |
+| Size | About 200 kB of JavaScript (gzip) on first load; the map (49 kB) loads only when needed; about 1.2 MB cached for full offline use |
 
 Accessibility is built in: semantic landmarks and headings, a skip link, full keyboard
 operation, visible focus, labelled fields with errors announced, native dialogs, status changes
-announced, 44 px touch targets, reduced-motion support, and a table alternative for the chart.
+announced, 44 px touch targets, reduced-motion support, a table alternative for the chart and the
+orders map, and a spoken summary of the delivery map.
 Status is never shown by colour alone.
 
 Security and privacy:
@@ -204,6 +231,11 @@ Working today, all of it in the live app:
 - Confirmation message, printable invoice, courier CSV
 - Offline use, install as an app, backup and restore
 - English and Bangla interface, taka or dollar display
+- Delivery map with zone shading and a "which one?" choice, and a map of orders by district
+- Suppliers, stock-in batches with average cost and best-before dates, and supplier payments
+- Selling by the kilo, weight-based delivery charge, and harvest pre-booking
+- Courier payout check, cash still with couriers, and ads and other costs in the profit
+- Two demo shops (handloom and farm produce) and an opening animation
 
 Not built. None of this is in the app, and the About page says so too:
 
@@ -213,12 +245,16 @@ Not built. None of this is in the app, and the About page says so too:
 - **Confirming a payment with the provider.** Poshra cannot ask bKash, Nagad or Rocket whether
   money arrived. It catches the common tricks in the message; the seller should still look at their
   own balance for high-value orders.
+- **Street-level pins.** The map pins the upazila or city area, not the house.
+- **Fetching payout sheets automatically.** The seller pastes or opens the file the courier sends.
 
 Known limits:
 
 - The accuracy figures come from synthetic messages, as explained above.
 - Risk labels use only the seller's own history with a number, so a first-time buyer is always "new".
 - Dollar display uses a rate the seller types in. There is no live exchange-rate feed.
+- The payout check needs a sheet with an invoice or order number column and an amount column, as
+  courier exports have. Other layouts are refused with a message, not guessed.
 - Clearing the browser's site data erases the shop. The app says this and offers a backup.
 - GitHub Pages has no rewrite rules. Links to the fixed screens work directly; a link to one specific
   order, opened in a browser that has never loaded the app, goes through the host's 404 fallback
@@ -257,22 +293,27 @@ checks pass. It is free and needs no card. The build reads `BASE_PATH` so the sa
 
 ## AI tools used
 
-- **Claude Code** (Anthropic) with **Claude Fable 5.2** as the coding agent: planning, application
-  code, tests, the logo (drawn as SVG code), documentation and deployment setup, directed by the participant.
+- **Claude Code** (Anthropic) with **Claude Fable 5.2** as the coding agent for the first version:
+  planning, application code, tests, the logo (drawn as SVG code), documentation and deployment setup,
+  directed by the participant.
+- **Claude Opus 5.5** as the coding agent for the second version: the delivery and orders maps,
+  suppliers and stock-in, selling by weight and pre-booking, the courier payout check, costs, the
+  farm-produce demo shop and the opening animation, with their tests and documents.
+- **Claude Fable 5.2** gave planning ideas for the second version and the opening animation, and
+  designed the demo video's title cards and captions. It wrote none of the second version's code.
 - **Claude Sonnet 5.5**, run as separate sub-agents inside Claude Code: wrote the 50-message
   validation set and the 50-message blind test set, with expected answers, without seeing the parser.
-- **Claude Opus 5.5**, run as a sub-agent inside Claude Code: read the official rulebook and checked
-  the submission against it. It wrote no application code.
+- **Claude Opus 5.5** also read the official rulebook and checked the submission against it.
 - **The demo video**: Claude Opus 5.5 wrote the narration from this repository's documents, recorded
-  the live site with Playwright and joined sound to picture. Claude Fable 5.2 designed the title
-  cards and captions. The voice is Kokoro-82M (an open-weight text-to-speech model, Apache-2.0),
+  the live site with Playwright and joined sound to picture. The voice is Kokoro-82M (an open-weight text-to-speech model, Apache-2.0),
   voice af_heart, run offline through kokoro-js.
 
 No AI model runs inside the product. Smart Paste and Payment Check are ordinary deterministic code.
 
 ## Licence and credits
 
-MIT, see [LICENSE](LICENSE). Third-party libraries, fonts and data are listed in
+MIT, see [LICENSE](LICENSE). Map boundaries are from geoBoundaries (BBS, OCHA ROAP), CC BY 3.0 IGO.
+Third-party libraries, fonts and data are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The rule-by-rule compliance check is in
 [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 

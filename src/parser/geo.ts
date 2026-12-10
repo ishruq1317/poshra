@@ -69,6 +69,8 @@ export interface GeoResult {
   ambiguous: boolean;
   /** Tokens that carried geographic meaning, for highlighting. */
   hits: Token[];
+  /** When ambiguous: every district that has a place of that name, the pick first, so the seller can choose. */
+  choices: { district: string; area: string }[];
 }
 
 /** Find the delivery district and neighbourhood mentioned in a token stream. */
@@ -90,24 +92,26 @@ export function resolveGeo(tokens: readonly Token[]): GeoResult {
 
   let pick: (typeof candidates)[number] | undefined;
   let ambiguous = false;
+  let choices: GeoResult['choices'] = [];
   if (written.size) {
     pick = candidates.filter((c) => written.has(c.place.district)).sort((a, b) => rank(a.place) - rank(b.place))[0];
   } else {
     const usable = candidates.filter((c) => !c.place.needsDistrict).sort((a, b) => rank(a.place) - rank(b.place));
     pick = usable[0];
     if (pick && pick.place.kind === 'upazila') {
-      const rivals = new Set(usable.filter((c) => c.tokens === pick!.tokens).map((c) => c.place.district));
-      ambiguous = rivals.size > 1;
+      const rivals = usable.filter((c) => c.tokens === pick!.tokens);
+      ambiguous = new Set(rivals.map((c) => c.place.district)).size > 1;
+      if (ambiguous) choices = rivals.map((c) => ({ district: c.place.district, area: c.place.name })).filter((c, i, all) => all.findIndex((x) => x.district === c.district) === i);
     }
   }
 
   const district = pick?.place.district ?? [...written][0] ?? '';
-  if (!district) return { district: '', area: '', zone: null, ambiguous: false, hits: [] };
+  if (!district) return { district: '', area: '', zone: null, ambiguous: false, hits: [], choices: [] };
 
   const hits = found
     .filter((f) => f.places.some((p) => p === pick?.place || (p.kind === 'district' && p.district === district)))
     .flatMap((f) => f.tokens);
-  return { district, area: pick?.place.name ?? '', zone: zoneFor(district, pick?.place), ambiguous, hits };
+  return { district, area: pick?.place.name ?? '', zone: zoneFor(district, pick?.place), ambiguous, hits, choices };
 }
 
 /** Does this token belong to any known place name? Used to tell addresses from names. */

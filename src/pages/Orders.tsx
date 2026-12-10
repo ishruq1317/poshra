@@ -1,4 +1,4 @@
-import { Download, Inbox, Plus, Search } from 'lucide-react';
+import { CalendarClock, Download, Inbox, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useApp } from '@/app/store';
@@ -14,7 +14,7 @@ import { useToast } from '@/ui/toast';
 const isStatus = (v: string | null): v is OrderStatus => STATUSES.includes(v as OrderStatus);
 
 export function Orders() {
-  const { orders, payments, customers, t, fmt } = useApp();
+  const { orders, payments, customers, products, t, fmt } = useApp();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
@@ -27,6 +27,17 @@ export function Orders() {
     return c;
   }, [orders]);
   const riskOf = useMemo(() => new Map(customers.map((c) => [c.phone, c.risk])), [customers]);
+  // Pre-bookings: how much of each coming harvest is already promised to open orders.
+  const [now] = useState(Date.now);
+  const booked = useMemo(() => {
+    return products
+      .filter((p) => p.shipsFrom && p.shipsFrom > now)
+      .map((p) => ({
+        p,
+        qty: orders.filter((o) => o.status === 'new' || o.status === 'confirmed').reduce((n, o) => n + o.lines.filter((l) => l.productId === p.id).reduce((m, l) => m + l.qty, 0), 0),
+      }))
+      .filter((x) => x.qty > 0);
+  }, [products, orders, now]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -67,6 +78,27 @@ export function Orders() {
           </>
         }
       />
+
+      {booked.length > 0 && (
+        <section aria-labelledby="booked-title" className="mb-4 rounded-2xl border border-neel/30 bg-neel-soft p-4 text-neel">
+          <h2 id="booked-title" className="flex items-center gap-2 font-bold">
+            <CalendarClock size={20} aria-hidden />
+            {t('orders.booked.title')}
+          </h2>
+          <ul className="tabular mt-1 grid gap-0.5 text-sm">
+            {booked.map(({ p, qty }) => (
+              <li key={p.id}>
+                {t('orders.booked.line', {
+                  name: p.name,
+                  qty: `${fmt.num(qty)}${p.unit === 'kg' ? ` ${t('unit.kg')}` : ''}`,
+                  of: `${fmt.num(qty + p.stock)}${p.unit === 'kg' ? ` ${t('unit.kg')}` : ''}`,
+                  date: fmt.date(p.shipsFrom!),
+                })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mb-4 grid gap-3">
         <div role="group" aria-label={t('orders.filter')} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
@@ -134,7 +166,7 @@ export function Orders() {
                   <p className="mt-0.5 truncate text-sm text-muted">
                     {o.phone} · {[o.area, o.district].filter(Boolean).join(', ')} · {fmt.date(o.createdAt)}
                   </p>
-                  <p className="mt-1 truncate text-sm">{o.lines.map((l) => `${fmt.num(l.qty)} × ${l.name}`).join(', ')}</p>
+                  <p className="mt-1 truncate text-sm">{o.lines.map((l) => `${fmt.num(l.qty)}${l.unit === 'kg' ? ` ${t('unit.kg')}` : ''} × ${l.name}`).join(', ')}</p>
                 </div>
                 <div className="tabular text-right">
                   <p className="font-display text-xl font-extrabold">{fmt.money(orderTotal(o))}</p>

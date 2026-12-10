@@ -128,7 +128,69 @@ test('works offline after the first visit', async ({ page, context }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nokshi by Sumaiya');
 });
 
-const ROUTES = ['/', '/orders', '/orders/new', '/orders/demo-1', '/orders/demo-1/invoice', '/orders/demo-1/edit', '/customers', '/products', '/payments', '/settings', '/about'];
+test('the delivery map finds the pasted place, and weight and a shared place name change the charge', async ({ page }) => {
+  const problems = watchConsole(page);
+  await openShop(page);
+  await page.getByRole('button', { name: 'Try the farm-produce shop' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Load the demo shop' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bagan Bazar by Shefali');
+
+  // ১০ কেজি হিমসাগর to Sylhet: outside Dhaka ৳130 + 9 extra kg × ৳20.
+  await page.getByRole('button', { name: 'Bangla message' }).click();
+  await expect(page.getByLabel('Weight in kg of item 1')).toHaveValue('10');
+  const map = page.getByTestId('delivery-map');
+  await expect(map).toContainText('Zindabazar, Sylhet · Outside Dhaka · ৳310');
+  await expect(page.getByText(/Pre-booking: Himsagar Mango/)).toBeVisible();
+
+  // Kaliganj is in four districts: the seller picks one on the map and the zone follows.
+  await page.getByLabel('Paste the message your customer sent on Messenger or WhatsApp').fill('2 kg patali gur. Nadia Islam, College Road, Kaliganj Bazar. 01711000777');
+  await expect(map).toContainText('This place name is in 4 districts');
+  await map.getByRole('button', { name: 'Kaliganj, Gazipur' }).click();
+  await expect(page.getByLabel('District')).toHaveValue('Gazipur');
+  await expect(map).toContainText('Kaliganj, Gazipur · Dhaka suburbs · ৳120');
+  expect(problems).toEqual([]);
+});
+
+test('receiving stock from a supplier updates the stock and what is owed', async ({ page }) => {
+  await openShop(page, './suppliers');
+  await page.getByRole('button', { name: 'Receive stock from Shahana (block-print studio)' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Product').selectOption('p-kurti');
+  await dialog.getByLabel('How many arrived').fill('10');
+  await expect(dialog).toContainText('Stock 22 → 32');
+  await dialog.getByRole('button', { name: 'Add to stock' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Received 10 of Block-Print Kurti' })).toBeVisible();
+  // ৳4,650 owed before, plus 10 × ৳550 received on credit.
+  await expect(page.getByRole('listitem').filter({ hasText: 'Shahana (block-print studio)' })).toContainText('৳10,150');
+  await page.goto('./products');
+  await expect(page.getByLabel('Block-Print Kurti: 32 in stock')).toBeVisible();
+});
+
+test('a courier payout sheet is checked line by line, and short payments are flagged', async ({ page }) => {
+  await openShop(page, './money');
+  await page.getByRole('button', { name: 'Try a sample sheet' }).click();
+  const report = page.getByTestId('payout-report');
+  await expect(report).toContainText('1 short-paid');
+  await expect(report).toContainText('Short by ৳50');
+  await expect(report).toContainText('Not one of your invoices');
+  await report.getByRole('button', { name: /^Record \d+ payouts as received$/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: /Recorded \d+ payouts/ })).toBeVisible();
+});
+
+test.describe('opening animation', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('plays once, then gets out of the way', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByTestId('intro')).toBeVisible();
+    await expect(page.getByTestId('intro')).toBeHidden({ timeout: 5000 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nokshi by Sumaiya');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('intro')).toHaveCount(0);
+  });
+});
+
+const ROUTES = ['/', '/orders', '/orders/new', '/orders/demo-1', '/orders/demo-1/invoice', '/orders/demo-1/edit', '/customers', '/products', '/suppliers', '/money', '/payments', '/settings', '/about'];
 
 for (const lang of ['en', 'bn'] as const) {
   test(`no WCAG 2.1 A/AA violations and no console errors on any screen (${lang})`, async ({ page }) => {
